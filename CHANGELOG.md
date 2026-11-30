@@ -4,6 +4,23 @@ All notable changes to PolterType are recorded here. The format is
 loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [0.41.2] — a word typed as the layout flips is typed again
+
+### Fixed
+
+- **A word started right as a window took focus could be left half in
+  one layout and be kept.** On a desktop that keeps a keyboard layout
+  per window — a Hyprland script, Plasma, Windows — the layout often
+  moves a moment *after* the window appears. Open a terminal, type
+  `св` at once, and the `с` went out in Ukrainian while the `d` went out
+  in English: `сd` on screen, which the detectors, reading the keys in
+  the layout now active, took for a perfectly good `cd` and left alone.
+  Rubbing it out and typing again worked, because by then the layout
+  had settled. When the layout moves under a word that began after a
+  click, a shortcut or a focus change, and the detectors would keep it,
+  the word is now typed again in the layout that is active — a no-op
+  when the screen already agreed, the fix when it did not.
+
 ## [0.41.1] — security dependency updates and cargo-deny cleanup
 
 ### Fixed
