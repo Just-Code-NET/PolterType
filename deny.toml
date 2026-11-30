@@ -32,6 +32,14 @@ ignore = [
     # smithay-client-toolkit / notify-rust bump quick-xml.
     "RUSTSEC-2026-0194",
     "RUSTSEC-2026-0195",
+    # curve25519-dalek 5.0.0: wrong scalar multiplication in its AVX-512
+    # backend only. No patched release exists and ed25519-dalek 3.0.0
+    # pins ^5.0.0. That backend is opt-in (a `--cfg` or `+avx512ifma`
+    # target feature) and nothing in this repo or its CI sets either; the
+    # one use is checking the signature on our own release manifest, and
+    # the advisory's worst case there is a valid signature rejected.
+    # Drop when a fixed curve25519-dalek ships.
+    "RUSTSEC-2026-0620",
 ]
 
 [licenses]
