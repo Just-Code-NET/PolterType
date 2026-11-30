@@ -1,4 +1,4 @@
-# Known gaps (as of v0.41.1)
+# Known gaps (as of v0.41.2)
 
 Things a reader of the docs might reasonably assume work, but don't.
 Check here before promising any of them (especially on the website).
@@ -12,6 +12,16 @@ three releases without a stamp (0.14.3 → 0.17.2), which is what the
 sentence above exists to prevent.
 
 ## What each release pass actually checked
+
+**What the 0.41.2 pass actually checked (2026-11-30).** One engine
+change: a word whose layout stamp moved during the first half-second
+after a click, shortcut or focus change is typed again when the
+detectors would otherwise keep it. Reproduced and fixed live on Hyprland
+with a per-window-layout script (`Super+Q` terminal, `св` typed at once
+after it took focus: `сd` before, `cd` after); the unit tests
+and both clippy passes ran on Linux, Windows and macOS were not run. One
+bullet was added (under *Focus, the tooltip and the Settings window*);
+none changed state.
 
 **What the 0.41.1 pass actually checked (2026-11-23).** Dependency
 security updates (`rustls`, `webpki-roots`, `rustls-webpki`, `url`, plus
@@ -1503,6 +1513,21 @@ move too fast to be true.
   drive the app without a person, and the app was built to ignore it.
 
 ## Focus, the tooltip and the Settings window
+
+- **A layout that flips in the middle of a word can only be repaired in
+  the first half-second after a focus change, and by retyping.** With a
+  keyboard layout kept per window the OS moves it a moment after the
+  window opens, so the first keys of a word may land in one layout and
+  the rest in the other (`сd`). The engine cannot see the screen: it
+  notices that the layout it read at the first key differs from the one
+  it reads half a key later, and — only for a word that began after a
+  click, a shortcut or a focus change, within `FOCUS_SETTLE` of its first
+  key — retypes the whole word in the layout now active when the
+  detectors would keep it. Where the layout had already settled before
+  the first key, that retype replaces the word with itself (a visible
+  flicker, no change of text). A flip later in a word, or in a word that
+  began after a plain boundary, is read as a switch by hand and left
+  alone.
 
 - **Anything the app writes to `config.toml` drops comments you added
   by hand.** The file is serialised from the settings struct, never

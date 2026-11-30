@@ -5123,3 +5123,31 @@ with the list even when it is missing from it.
 **Cost:** most unknown English stays as typed on those keyboards; a word put
 right by hand costs a keypress and a word destroyed costs trust. Common
 Arabic letter runs defeat it (`linux`, `debian`).
+
+## 2026-11-30 — A word the layout moved under is typed again, not trusted
+
+`св` typed at once in a freshly opened terminal came out `сd` and stayed:
+the per-window-layout script moved the layout about 100 ms after the window
+took focus, between the first and the second key. The settle re-read from
+issue #72 already follows the compositor for such words, so the engine read
+both keys as English, found `cd`, and the detectors vetoed a switch — with a
+Cyrillic `с` still on screen. Reproduced live: `сd` whenever the word was typed at once after the
+window took focus, clean from about 30 ms later.
+
+| Option | Result |
+|---|---|
+| Keep the first stamp | brings back #72: the word is judged under the previous window's layout |
+| Judge under both layouts | needs a second pass through every filter above `decide`'s detector loop |
+| **Remember the replaced stamp; when the detectors would keep the word, type it again in the layout now active** | one branch; harmless when the screen already agreed |
+
+**Decision:** `word_layout_replaced` records the stamp the settle re-read
+overwrote, and a `Keep` verdict on such a word becomes a same-layout
+retype (`from == to`, no layout switch, `max` of both layouts' extra
+backspaces).
+
+**Cost:** the engine cannot tell "the first key was typed before the flip"
+from "the first read was stale" (#72). In the second case the retype
+replaces the word with itself — a flicker, and a replayed boundary key, on
+the first word after a focus change. That is bounded to the settle window
+and to words the detectors approve, and a half-English word is the worse
+failure.
