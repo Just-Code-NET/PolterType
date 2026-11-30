@@ -10,8 +10,8 @@
 # release; do not hand-edit them.
 
 cask "poltertype" do
-  version "0.41.1"
-  sha256 "6de135cac9dda625f09051bd5e6bfc5f2683320239c01218f3276fc9357ce258"
+  version "0.41.2"
+  sha256 "2d21627bd1aa728a1f93d9369ef227fb8710b71f44a232bb0f536f352a2830d5"
 
   url "https://github.com/Just-Code-NET/PolterType/releases/download/v#{version}/poltertype-#{version}-universal-apple-darwin.dmg",
       verified: "github.com/Just-Code-NET/PolterType/"
