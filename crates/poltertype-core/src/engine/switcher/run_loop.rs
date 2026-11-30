@@ -322,6 +322,7 @@ impl SwitcherEngine {
         let outcome = buffer.feed(ev, produced, letter_in_any_layout);
         if before == 0 && !buffer.keys().is_empty() {
             *self.word_layout.write() = self.layout_switcher.current().ok();
+            *self.word_layout_replaced.write() = None;
             *self.word_layout_settles_at.write() =
                 (!buffer.word_started_clean()).then(|| Instant::now() + FOCUS_SETTLE);
         } else if buffer.keys().len() > before {
@@ -346,7 +347,14 @@ impl SwitcherEngine {
             return;
         }
         if let Ok(fresh) = self.layout_switcher.current_fresh() {
-            *self.word_layout.write() = Some(fresh);
+            let mut stamp = self.word_layout.write();
+            if stamp.as_ref().is_some_and(|old| *old != fresh) {
+                let mut replaced = self.word_layout_replaced.write();
+                if replaced.is_none() {
+                    *replaced = stamp.clone();
+                }
+            }
+            *stamp = Some(fresh);
         }
     }
 

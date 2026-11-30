@@ -84,6 +84,12 @@ pub struct SwitcherEngine {
     /// again, past any cache, on each key of the word before it lapses.
     /// See [`FOCUS_SETTLE`](crate::engine::consts::FOCUS_SETTLE).
     pub(super) word_layout_settles_at: RwLock<Option<Instant>>,
+    /// The stamp [`Self::word_layout`] held before the settle re-read
+    /// replaced it. Set when the layout moved under a word that started
+    /// right after the focus changed: the keys typed before the move
+    /// sit on screen under this layout, the rest under the new one, and
+    /// nothing says where the line falls.
+    pub(super) word_layout_replaced: RwLock<Option<LayoutId>>,
     /// Expected echoes of our own injected keystrokes: the scancode of
     /// every *press* the emitter put on the wire, oldest first, each
     /// with an expiry deadline.
@@ -163,6 +169,7 @@ impl SwitcherEngine {
             chord_state: Mutex::new(ChordState::default()),
             word_layout: RwLock::new(None),
             word_layout_settles_at: RwLock::new(None),
+            word_layout_replaced: RwLock::new(None),
             expected_echo: Mutex::new(VecDeque::new()),
             keystream_hotkeys: RwLock::new(KeystreamHotkeys::default()),
             suggester,

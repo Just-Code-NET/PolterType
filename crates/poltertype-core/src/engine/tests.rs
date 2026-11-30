@@ -280,6 +280,21 @@ mod engine_integration_tests {
         }
     }
 
+    /// Approves every word as typed, so a retype can only come from the
+    /// engine's own doubt about what is on screen.
+    struct AlwaysKeep;
+
+    impl Detector for AlwaysKeep {
+        fn name(&self) -> &'static str {
+            "test-always-keep"
+        }
+        fn judge(&self, _ctx: &poltertype_detect::DetectionContext<'_>) -> Verdict {
+            Verdict::Keep {
+                reason: "test".into(),
+            }
+        }
+    }
+
     // ─── Harness ─────────────────────────────────────────────────────
 
     struct Harness {
@@ -5564,6 +5579,58 @@ mod engine_integration_tests {
             &[LayoutId::new("uk-UA")],
             "a stale first reading must not pass for a switch by hand"
         );
+    }
+
+    fn start_keeping() -> Harness {
+        Harness::start_gated(
+            60_000,
+            MockEmitter::default(),
+            false,
+            None,
+            Some(vec![Box::new(AlwaysKeep)]),
+            None,
+            |_| {},
+            None,
+            poltertype_input::KeyGate::disabled(),
+            ["en-US", "uk-UA"],
+        )
+    }
+
+    /// The per-window layout that lands a moment after the window
+    /// opens: `с` went out under uk-UA, `d` under en-US, and the
+    /// detectors, reading the keys under the layout now active, see a
+    /// fine word and keep it — with the Cyrillic letter still on
+    /// screen. The word has to be typed again.
+    #[test]
+    fn a_word_the_layout_moved_under_is_typed_again_even_when_it_reads_fine() {
+        let h = start_keeping();
+        h.switcher.stale.lock().push_back(LayoutId::from("uk-UA"));
+        alt_tab(&h);
+        type_word(&h, &GHBDSN[..2]);
+        h.tap(SPACE);
+        h.settle();
+
+        assert_eq!(
+            erase_counts(&h),
+            vec![3],
+            "both keys and the space come off, whatever layout they were typed under"
+        );
+        assert!(
+            h.switcher.switches.lock().is_empty(),
+            "the layout is already the right one"
+        );
+    }
+
+    /// The control: no move, no doubt, nothing to retype.
+    #[test]
+    fn a_word_the_layout_did_not_move_under_is_left_alone() {
+        let h = start_keeping();
+        alt_tab(&h);
+        type_word(&h, &GHBDSN[..2]);
+        h.tap(SPACE);
+        h.settle();
+
+        assert!(erase_counts(&h).is_empty(), "{:?}", erase_counts(&h));
     }
 
     /// …and nowhere else: a word that started after a boundary keeps the

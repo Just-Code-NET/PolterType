@@ -455,8 +455,29 @@ impl SwitcherEngine {
         let mut low_conf_alt: Option<(LayoutId, String)> = None;
 
         let action = match chosen {
-            Some(Verdict::Keep { reason }) => SwitchAction::KeepCurrent {
-                reason: format!("veto by detector: {reason}"),
+            // The layout moved under this word right after the focus
+            // changed, so the line on screen may be half one layout and
+            // half the other (`сd`). Keeping what the detectors approve
+            // of in the layout now active would keep that mix; typing
+            // the word again in it is a no-op when the screen already
+            // agrees.
+            Some(Verdict::Keep { reason }) => match self.word_layout_replaced.read().clone() {
+                Some(earlier) if earlier != current_layout => {
+                    let mut corrected = current_text.clone();
+                    corrected.push(boundary_char);
+                    let extra = |layout: &LayoutId| {
+                        self.extra_backspaces(layout, keys.iter().map(|k| (k.scancode, k.shift)))
+                    };
+                    SwitchAction::SwitchAndReplay {
+                        target_layout: current_layout.clone(),
+                        corrected_text: corrected,
+                        backspaces: keys.len() + extra(&current_layout).max(extra(&earlier)) + 1,
+                        reason: format!("layout moved from {earlier} mid-word: {reason}"),
+                    }
+                }
+                _ => SwitchAction::KeepCurrent {
+                    reason: format!("veto by detector: {reason}"),
+                },
             },
             Some(Verdict::Switch(v)) if v.confidence >= snap.engine.confidence_threshold => {
                 let target_text = candidates
