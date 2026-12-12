@@ -13,6 +13,26 @@ sentence above exists to prevent.
 
 ## What each release pass actually checked
 
+**What the 0.42.0 release pass actually checked (2026-12-12).** The
+language catalog, the dictionary download, and one engine fix: an
+unfinished word left behind by a click or a window shortcut no longer
+costs the first word typed afterwards. Debug builds on the Linux matrix
+guest; the test suite, both clippy passes and `cargo deny` on Linux.
+**Sixteen sessions** ran the probe set (correction, manual hotkey,
+config reload, editing, tray). On Plasma, Sway and Cinnamon X11 the
+released 0.41.2 was run beside this build and nothing it passed failed
+here. The first-word fix was seen live, failing before and passing
+after, on Cinnamon X11 (click and Alt+Tab), Plasma (Alt+Tab) and Sway (a
+Super chord). Budgie, labwc and Xfce's Wayland session correct nothing
+(no layout backend) and cinnamon-wayland takes no injected key, as
+before; `i3-with-shmlog` did not become ready. The download was run end
+to end on Cinnamon X11 against a local index signed with a test key:
+offline first start, retry, live reload, correction with the fetched
+dictionary, a removed one staying removed, and with updates off no
+request and the Languages pane instead. **Not** run: Windows, macOS, and
+the download from a published release, which exists only once this one
+is tagged.
+
 **What the 0.42.0 pass actually checked (2026-11-30).** One feature,
 Enter protection (`[engine] enter_guard`). Engine tests against a
 claiming backend; and **live on the matrix guest's Cinnamon X11

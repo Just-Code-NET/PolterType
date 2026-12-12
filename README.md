@@ -414,7 +414,8 @@ them on the **Commands** pane in Settings.
 Sixty-three layouts ship with the app — Europe, the Americas, Africa and
 parts of Asia, listed in Settings → Languages. English comes with its
 dictionary; every other language's dictionary is downloaded from this
-project's GitHub releases when you ask for it, checked against a signed
+project's GitHub releases — by itself for the keyboards your OS has
+enabled, on a button press for any other — and checked against a signed
 index (`docs/LANGUAGE_PACKS.md`). A handful of the dictionaries are word lists counted from a corpus rather
 than full inflecting dictionaries (Maltese, Amharic, Zulu, Finnish, Kazakh
 and, in part, Hungarian, Galician, Basque, Mongolian): they recognise
