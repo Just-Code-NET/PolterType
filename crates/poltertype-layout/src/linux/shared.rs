@@ -31,76 +31,152 @@ pub fn cmd_exists(name: &str) -> bool {
     which(name).is_some()
 }
 
+/// xkb layout code → catalog id. Generated from `data/languages.toml`
+/// (the base code of each row's `xkb`); `tests::every_catalog_language_round_trips`
+/// keeps it honest. Several languages share a code (`ch`, `za`, `es`):
+/// the code names a keyboard, not a language, and the first row wins.
 pub fn xkb_to_bcp47(code: &str) -> Option<&'static str> {
     Some(match code {
-        "us" => "en-US",
-        "gb" => "en-GB",
         "ua" => "uk-UA",
         "ru" => "ru-RU",
+        "gb" => "en-GB",
         "de" => "de-DE",
         "fr" => "fr-FR",
         "es" => "es-ES",
-        "pl" => "pl-PL",
-        "gr" => "el-GR",
         "it" => "it-IT",
         "pt" => "pt-PT",
-        "br" => "pt-BR",
-        "tr" => "tr-TR",
+        "pl" => "pl-PL",
         "cz" => "cs-CZ",
         "bg" => "bg-BG",
-        "sk" => "sk-SK",
-        "ro" => "ro-RO",
-        "hu" => "hu-HU",
+        "gr" => "el-GR",
+        "tr" => "tr-TR",
         "nl" => "nl-NL",
         "be" => "nl-BE",
         "se" => "sv-SE",
-        "no" => "no-NO",
         "dk" => "da-DK",
+        "no" => "nb-NO",
         "fi" => "fi-FI",
-        "kz" => "kk-Cyrl-KZ",
+        "is" => "is-IS",
+        "ro" => "ro-RO",
+        "hu" => "hu-HU",
+        "sk" => "sk-SK",
+        "si" => "sl-SI",
+        "hr" => "hr-HR",
+        "rs" => "sr-RS",
+        "ba" => "bs-BA",
+        "mk" => "mk-MK",
+        "al" => "sq-AL",
+        "lt" => "lt-LT",
+        "lv" => "lv-LV",
+        "ee" => "et-EE",
         "by" => "be-BY",
-        "am" => "hy-AM",
+        "ie" => "ga-IE",
+        "mt" => "mt-MT",
+        "ch" => "de-CH",
         "ge" => "ka-GE",
+        "am" => "hy-AM",
+        "az" => "az-AZ",
+        "us" => "en-US",
+        "ca" => "fr-CA",
+        "latam" => "es-MX",
+        "br" => "pt-BR",
+        "za" => "af-ZA",
+        "ke" => "sw-KE",
+        "et" => "am-ET",
         "il" => "he-IL",
         "ara" => "ar",
+        "ir" => "fa-IR",
+        "kz" => "kk-KZ",
+        "mn" => "mn-MN",
+        "in" => "hi-IN",
+        "th" => "th-TH",
+        "vn" => "vi-VN",
         "jp" => "ja-JP",
         "kr" => "ko-KR",
         _ => return None,
     })
 }
 
+/// [`xkb_to_bcp47`] when the session also says which **variant** of the
+/// layout is in use. A few catalog languages differ from their sibling only
+/// by a variant — `ch(fr)` is Swiss French and `ch` Swiss German, `ca(eng)`
+/// Canadian English and `ca` Canadian French — and a dictionary is per
+/// language, so the sibling's would judge the wrong words.
+pub fn xkb_variant_to_bcp47(code: &str, variant: &str) -> Option<&'static str> {
+    match (code, variant) {
+        ("ch", "fr") => Some("fr-CH"),
+        ("es", "cat") => Some("ca-ES"),
+        ("ca", "eng") => Some("en-CA"),
+        _ => xkb_to_bcp47(code),
+    }
+}
+
+/// Catalog id → the xkb layout code to ask the session for.
 pub fn bcp47_to_xkb(bcp: &str) -> Option<&'static str> {
     Some(match bcp {
-        "en-US" => "us",
-        "en-GB" => "gb",
         "uk-UA" => "ua",
         "ru-RU" => "ru",
+        "en-GB" => "gb",
         "de-DE" => "de",
         "fr-FR" => "fr",
         "es-ES" => "es",
-        "pl-PL" => "pl",
-        "el-GR" => "gr",
         "it-IT" => "it",
         "pt-PT" => "pt",
-        "pt-BR" => "br",
-        "tr-TR" => "tr",
+        "pl-PL" => "pl",
         "cs-CZ" => "cz",
         "bg-BG" => "bg",
-        "sk-SK" => "sk",
-        "ro-RO" => "ro",
-        "hu-HU" => "hu",
+        "el-GR" => "gr",
+        "tr-TR" => "tr",
         "nl-NL" => "nl",
         "nl-BE" => "be",
         "sv-SE" => "se",
-        "no-NO" => "no",
         "da-DK" => "dk",
+        "nb-NO" => "no",
         "fi-FI" => "fi",
-        "kk-Cyrl-KZ" => "kz",
+        "is-IS" => "is",
+        "ro-RO" => "ro",
+        "hu-HU" => "hu",
+        "sk-SK" => "sk",
+        "sl-SI" => "si",
+        "hr-HR" => "hr",
+        "sr-RS" => "rs",
+        "bs-BA" => "ba",
+        "mk-MK" => "mk",
+        "sq-AL" => "al",
+        "lt-LT" => "lt",
+        "lv-LV" => "lv",
+        "et-EE" => "ee",
         "be-BY" => "by",
-        "hy-AM" => "am",
+        "ca-ES" => "es",
+        "gl-ES" => "es",
+        "eu-ES" => "es",
+        "ga-IE" => "ie",
+        "cy-GB" => "gb",
+        "mt-MT" => "mt",
+        "de-CH" => "ch",
+        "fr-CH" => "ch",
+        "fr-BE" => "be",
         "ka-GE" => "ge",
+        "hy-AM" => "am",
+        "az-AZ" => "az",
+        "en-US" => "us",
+        "en-CA" => "ca",
+        "fr-CA" => "ca",
+        "es-MX" => "latam",
+        "pt-BR" => "br",
+        "af-ZA" => "za",
+        "zu-ZA" => "za",
+        "sw-KE" => "ke",
+        "am-ET" => "et",
         "he-IL" => "il",
         "ar" => "ara",
+        "fa-IR" => "ir",
+        "kk-KZ" => "kz",
+        "mn-MN" => "mn",
+        "hi-IN" => "in",
+        "th-TH" => "th",
+        "vi-VN" => "vn",
+        "id-ID" => "us",
         "ja-JP" => "jp",
         "ko-KR" => "kr",
         _ => return None,
@@ -138,11 +214,14 @@ pub(crate) fn name_to_xkb_code(name: &str) -> String {
         // broad check made every Russian keymap resolve to en-US.
         s if s.contains("english") || s == "us" => "us".into(),
         s if s.contains("russian") => "ru".into(),
+        s if s.contains("german (switzerland") || s.contains("swiss") => "ch".into(),
         s if s.contains("german") => "de".into(),
+        s if s.contains("french (canada") || s.contains("canadian") => "ca".into(),
         s if s.contains("french") => "fr".into(),
         // Every language we bundle a wordlist for must resolve here, or
         // the moment the user switches to it the engine sees an unknown
         // current layout: empty renders, phantom re-corrections.
+        s if s.contains("latin american") || s.contains("spanish (latin") => "latam".into(),
         s if s.contains("spanish") => "es".into(),
         s if s.contains("polish") => "pl".into(),
         s if s.contains("czech") => "cz".into(),
@@ -154,6 +233,39 @@ pub(crate) fn name_to_xkb_code(name: &str) -> String {
         s if s.contains("portuguese (brazil") => "br".into(),
         s if s.contains("portuguese") => "pt".into(),
         s if s.contains("arabic") => "ara".into(),
+        s if s.contains("dutch") => "nl".into(),
+        s if s.contains("swedish") => "se".into(),
+        s if s.contains("danish") => "dk".into(),
+        s if s.contains("norwegian") => "no".into(),
+        s if s.contains("finnish") => "fi".into(),
+        s if s.contains("icelandic") => "is".into(),
+        s if s.contains("romanian") => "ro".into(),
+        s if s.contains("hungarian") => "hu".into(),
+        s if s.contains("slovak") => "sk".into(),
+        s if s.contains("slovenian") => "si".into(),
+        s if s.contains("croatian") => "hr".into(),
+        s if s.contains("serbian") => "rs".into(),
+        s if s.contains("bosnian") => "ba".into(),
+        s if s.contains("macedonian") => "mk".into(),
+        s if s.contains("albanian") => "al".into(),
+        s if s.contains("lithuanian") => "lt".into(),
+        s if s.contains("latvian") => "lv".into(),
+        s if s.contains("estonian") => "ee".into(),
+        s if s.contains("belarusian") => "by".into(),
+        s if s.contains("irish") => "ie".into(),
+        s if s.contains("maltese") => "mt".into(),
+        s if s.contains("georgian") => "ge".into(),
+        s if s.contains("armenian") => "am".into(),
+        s if s.contains("azerbaijani") => "az".into(),
+        s if s.contains("kazakh") => "kz".into(),
+        s if s.contains("mongolian") => "mn".into(),
+        s if s.contains("persian") => "ir".into(),
+        s if s.contains("hindi") => "in".into(),
+        s if s.contains("thai") => "th".into(),
+        s if s.contains("vietnamese") => "vn".into(),
+        s if s.contains("afrikaans") => "za".into(),
+        s if s.contains("swahili") => "ke".into(),
+        s if s.contains("amharic") => "et".into(),
         _ => name.to_owned(),
     }
 }
@@ -210,5 +322,62 @@ mod im_tests {
         assert!(!value_names_im("", "fcitx"));
         assert!(!value_names_im("@im=none", "fcitx"));
         assert!(!value_names_im("gtk-im-context-simple", "ibus"));
+    }
+}
+
+#[cfg(test)]
+mod catalog_tests {
+    use super::*;
+
+    /// `(id, xkb base code)` of every catalog row. The catalog is one
+    /// inline table per line, so a field scan is enough and keeps a TOML
+    /// parser out of this crate's dependencies.
+    fn catalog() -> Vec<(String, String)> {
+        let text = include_str!("../../../../data/languages.toml");
+        let field = |line: &str, key: &str| -> String {
+            let needle = format!("{key} = \"");
+            line.find(&needle)
+                .and_then(|at| {
+                    let rest = &line[at + needle.len()..];
+                    rest.find('"').map(|end| rest[..end].to_owned())
+                })
+                .unwrap_or_default()
+        };
+        text.lines()
+            .filter(|l| l.trim_start().starts_with("{ stem"))
+            .map(|l| {
+                let xkb = field(l, "xkb");
+                let base = xkb.split('(').next().unwrap_or_default().to_owned();
+                (field(l, "id"), base)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_variant_picks_the_sibling_and_an_unknown_one_keeps_the_base() {
+        assert_eq!(xkb_variant_to_bcp47("ch", "fr"), Some("fr-CH"));
+        assert_eq!(xkb_variant_to_bcp47("ch", ""), Some("de-CH"));
+        assert_eq!(xkb_variant_to_bcp47("ca", "eng"), Some("en-CA"));
+        assert_eq!(xkb_variant_to_bcp47("ca", "multix"), Some("fr-CA"));
+        assert_eq!(xkb_variant_to_bcp47("us", "dvorak"), Some("en-US"));
+        assert_eq!(xkb_variant_to_bcp47("zz", "fr"), None);
+    }
+
+    #[test]
+    fn every_catalog_language_has_an_xkb_code_and_the_code_names_a_catalog_language() {
+        let rows = catalog();
+        assert!(
+            rows.len() > 50,
+            "catalog scan found only {} rows",
+            rows.len()
+        );
+        for (id, code) in &rows {
+            assert_eq!(bcp47_to_xkb(id), Some(code.as_str()), "{id} → xkb");
+            let back = xkb_to_bcp47(code).unwrap_or_default();
+            assert!(
+                rows.iter().any(|(other, c)| other == back && c == code),
+                "xkb `{code}` resolves to `{back}`, which is not a catalog language on that code"
+            );
+        }
     }
 }

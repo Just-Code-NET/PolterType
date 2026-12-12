@@ -1,4 +1,4 @@
-# Known gaps (as of v0.41.2)
+# Known gaps (as of v0.42.0)
 
 Things a reader of the docs might reasonably assume work, but don't.
 Check here before promising any of them (especially on the website).
@@ -12,6 +12,43 @@ three releases without a stamp (0.14.3 → 0.17.2), which is what the
 sentence above exists to prevent.
 
 ## What each release pass actually checked
+
+**What the 0.42.0 release pass actually checked (2026-12-12).** The
+language catalog, the dictionary download, and one engine fix: an
+unfinished word left behind by a click or a window shortcut no longer
+costs the first word typed afterwards. Debug builds on the Linux matrix
+guest; the test suite, both clippy passes and `cargo deny` on Linux.
+**Sixteen sessions** ran the probe set (correction, manual hotkey,
+config reload, editing, tray). Every session that differed from the
+August baseline was then run with the released 0.41.2 beside this build
+(Plasma, Sway, Ubuntu GNOME, Cinnamon, Cinnamon 2D, LXQt, Xfce, MATE,
+i3): nothing it passed failed here. The first-word fix was seen live,
+failing before and passing after, on Cinnamon X11, LXQt and Xfce (click
+and Alt+Tab), Plasma and Ubuntu GNOME (Alt+Tab) and Sway (a Super
+chord); the probe for it does not work on Cinnamon 2D, MATE or i3.
+Hyprland is not among the guest's sessions and was **not** run. Budgie, labwc and Xfce's Wayland session correct nothing
+(no layout backend) and cinnamon-wayland takes no injected key, as
+before; `i3-with-shmlog` did not become ready. The download was run end
+to end on Cinnamon X11 against a local index signed with a test key:
+offline first start, retry, live reload, correction with the fetched
+dictionary, a removed one staying removed, and with updates off no
+request and the Languages pane instead. **Not** run: Windows, macOS, and
+the download from a published release, which exists only once this one
+is tagged.
+
+**What the 0.42.0 pass actually checked (2026-11-30).** One feature,
+Enter protection (`[engine] enter_guard`). Engine tests against a
+claiming backend; and **live on the matrix guest's Cinnamon X11
+session**, debug build, by `enter-guard-probe.py`: `ask` (first Enter
+held, second sent, a fine word never held), `fix` (word converted in
+place, then sent), `off`, and `ask` accepted with `Ctrl+Shift+1`, all
+passing — the run found and fixed two bugs the engine tests had not
+(the held Enter's grab swallowing the correction's Backspaces, and the
+accept chord's own `Ctrl` dismissing the offer). Windows, macOS and
+Wayland were **not** run: on Wayland the feature is unavailable by
+design and the Settings pane says so. Both clippy passes, the test
+suite and `cargo deny` ran on Linux. One bullet was added (under
+*Focus, the tooltip and the Settings window*); none changed state.
 
 **What the 0.41.2 pass actually checked (2026-11-30).** One engine
 change: a word whose layout stamp moved during the first half-second
@@ -1224,6 +1261,87 @@ move too fast to be true.
 
 ## Languages and keyboard data
 
+- **The 46 layouts added after 0.41.2 (the catalog in
+  `data/languages.toml`) are generated from xkb and have never been
+  typed on a real keyboard of that language.** On 2026-11-30 every one
+  of them that X11 can name was checked in the VM on an X11 session: the app reported each by its catalog id and loaded
+  it, and 96 injected keys per layout (plain and shift) produced exactly
+  what the TOML says, apart from dead keys (2–6 per layout, recorded as
+  their spacing character) and the three Persian characters the first
+  generator dropped (the zero-width joiners and `÷`), which it now writes as
+  `\uXXXX` escapes. Windows and
+  macOS keyboards were not run. The macOS source ids
+  (`com.apple.keylayout.*`) were checked against GitHub code search — 80 of
+  81 appear in real code (`SwedishPro` does not, and is the one to doubt);
+  no Mac was involved. The Windows language ids the catalog used to carry
+  agreed with Python's `locale.windows_locale` for all 63 languages.
+  Only the plain and shift levels exist, so Amharic, Persian and Armenian
+  have no ASCII full stop or comma on them, and Indonesian, Afrikaans and
+  Zulu are identical to en-US — they give the detector a name to target,
+  not a correction signal.
+- **Six of the new layouts cannot be told apart from a sibling by
+  Linux/X11.** The session reports the base xkb layout and a variant;
+  where the variant differs (`ch(fr)` Swiss French, `es(cat)` Catalan,
+  `ca(eng)` Canadian English) it is read — X11, GNOME, Cinnamon and IBus —
+  and the layout arrives under its own id. Where the sibling differs by
+  nothing the session can name — Belgian French and Dutch (`be`), Galician
+  and Basque and Spanish (`es`), Zulu and Afrikaans (`za`), Indonesian and
+  US English (`us`), Welsh and British English (`gb`, xkb has no Welsh) —
+  the sibling's id arrives and its dictionary and table apply, which for
+  these pairs read the same keys. They are named by the OS on Windows and
+  macOS. On 2026-11-30 every layout that exists on X11 was checked in the
+  VM: each reproduces what an X11 session types, apart from dead keys and
+  the Amharic keys the data model cannot hold (a key with only a shifted
+  character, `0x2B`).
+  The last build was run in the VM on 2026-12-01: the variant ids on X11
+  and Cinnamon (`us,ch` + `,fr` → `fr-CH`, `ca`+`eng` → `en-CA`,
+  `es`+`cat` → `ca-ES`), the Persian table with its zero-width keys, the
+  first-start dictionary offer and the whole download. GNOME's gsettings
+  path (`ch+fr`) is unit-tested but was not run live — the guest has no
+  GNOME session installed.
+- **The Languages pane shows a dictionary's size only after the index is
+  loaded.** Nothing leaves the machine before a button is pressed, and the
+  size comes from the signed index, so the first *Download* shows the
+  button without it. The cyrillic search box was not driven live (the VM
+  harness cannot type it); the filter is a plain case-insensitive match on
+  the native and English names.
+- **Some dictionaries are word lists, not inflecting dictionaries.**
+  Finnish and Kazakh are OpenSubtitles frequency lists; Maltese, Amharic
+  and Zulu are counted from their own Wikipedia (a few tens of thousands
+  of words each); Galician, Mongolian, Basque and Hungarian are Hunspell
+  *stems* with a count list added, because their affix tables expand
+  without bound (30 M Galician forms from 232 k stems, Basque past 16 GB
+  of RAM, Hungarian 68 M forms even one affix deep). A form such a list
+  never held is a miss, and a typo above the count floor is a hit, so
+  detection is weaker for these than for the Hunspell-expanded rest.
+- **Every dictionary except English is a download.** The app fetches the
+  ones the OS keyboards lack by itself, on a fresh install and after an
+  update from a version that bundled them; until they arrive — seconds on a
+  working connection, never offline — those keyboards are judged by
+  plausibility alone. After three failed attempts, or at once with
+  `[updates].enabled = false`, the Languages pane opens once instead. A
+  keyboard added while the app runs gets its dictionary at the next start.
+  The index is pinned to the running version's release tag, so a copy
+  built from an unreleased version finds none. Offline machines install the packs by hand
+  (`docs/LANGUAGE_PACKS.md`). The pack index must be signed by `cargo
+  xtask release sign`; until a release publishes it, the button shows the
+  download error and nothing else changes. A debug build can be pointed
+  at a local server to test the path; the whole path — index, hash,
+  unpack, live reload, a corrupted file, a wrong key, and a word typed on
+  a Ukrainian, Bulgarian, Russian and Belgian-Dutch keyboard being
+  corrected after the pack arrived — was exercised in the VM on
+  2026-11-30; no published pack has been downloaded by a shipped build.
+- **The MSI has been built and installed only under wine.** On
+  2026-12-01 WiX 3.14.1 (`candle`, `light`) compiled and linked it under
+  wine 11, and `msiexec` there installed it per-user, installed it over
+  itself and uninstalled it: 63 layouts, the language catalog and the
+  English dictionaries landed, no other dictionary did, and the uninstall
+  left nothing behind. That run found the catalog missing from the payload
+  (fixed). Wine's installer is not Windows': `light` could not run its ICE
+  validation there (`-sval`), so the ICE rules, the Add/Remove entry, the
+  Start-menu shortcut and a real elevation-free install on Windows have not
+  been seen — the CI `msi` job is the first to do that. The installer has
+  no language page; every platform carries the same payload.
 - **Nine of the sixteen bundled layouts have never been typed on.**
   0.9.0 added pl, cs, el, he, tr, bg, it, pt-PT and pt-BR. The
   mappings were generated from `xkeyboard-config` rather than
@@ -1645,6 +1763,16 @@ move too fast to be true.
   - `caret_anchor = false` now means "always the window" on Windows and
     macOS as well; it used to be ignored there. A config that had it
     off on those platforms changes behaviour on upgrade.
+- **Enter protection (`[engine] enter_guard`) needs the same listener
+  capability as the arrow navigation just below** — Windows, X11, and
+  macOS with `[engine] hold_keys`; on Wayland nothing can keep one key
+  from the compositor, so the Enter is sent as usual and the General
+  pane says so. It guards only the word still being typed when Enter is
+  pressed; Shift+Enter and Ctrl+Enter are never held; and a held Enter
+  is not replayed — the user presses it again. **X11 verified live**
+  (Cinnamon, debug build, 0.42.0: `ask`, `fix`, `off` and the accept
+  chord); Windows and macOS are covered by engine tests against a
+  claiming backend only and **not yet exercised live**.
 - **F-key accept and arrow navigation in the tooltip (#78, #80) need a listener that can keep one key from the
   application.** The Windows low-level hook and X11 (a passive key grab
   while the tooltip is up) can; macOS can only with `[engine]

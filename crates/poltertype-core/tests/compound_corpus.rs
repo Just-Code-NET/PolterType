@@ -12,7 +12,7 @@
 // …)` relaxation does not reach here.
 #![allow(clippy::expect_used)]
 
-use poltertype_core::layouts::LayoutDb;
+use poltertype_core::layouts::{LayoutDb, LoadOptions};
 use poltertype_detect::{
     DetectionContext, Detector, DictionaryDetector, LayoutId, Verdict, WordPlausibilityDetector,
 };
@@ -130,15 +130,34 @@ fn verdict(db: &LayoutDb, current: &LayoutId, keys: &[WordKey]) -> Verdict {
     Verdict::NoOpinion
 }
 
+/// English identifiers, against **every other layout in turn**.
+///
+/// A user has two to four layouts enabled, never all of them. Loading all
+/// sixty-odd at once measures something nobody runs: with that many
+/// dictionaries some layout renders some segment as a word by accident, and
+/// the guard's "explained elsewhere" lets a hit through. Pairing en-US with
+/// each layout is the real question, asked once per language.
 #[test]
 fn identifiers_typed_in_english_are_never_switched() {
-    let db = LayoutDb::load_embedded();
     let en = LayoutId::from("en-US");
+    let everything = LayoutDb::load_embedded();
+    let others: Vec<LayoutId> = everything.ids().filter(|id| **id != en).cloned().collect();
     let mut switched = Vec::new();
-    for token in IDENTIFIERS {
-        let keys = keys_for(&db, &en, token).expect("en-US maps every ASCII token");
-        if let Verdict::Switch(v) = verdict(&db, &en, &keys) {
-            switched.push(format!("{token} → {} ({})", v.best_layout, v.reason));
+    for other in &others {
+        let active = [en.clone(), other.clone()];
+        let db = LayoutDb::load(LoadOptions {
+            active_filter: Some(&active),
+            ..Default::default()
+        })
+        .expect("load a pair");
+        for token in IDENTIFIERS {
+            let keys = keys_for(&db, &en, token).expect("en-US maps every ASCII token");
+            if let Verdict::Switch(v) = verdict(&db, &en, &keys) {
+                switched.push(format!(
+                    "{token} with {other} → {} ({})",
+                    v.best_layout, v.reason
+                ));
+            }
         }
     }
     assert!(
@@ -188,7 +207,6 @@ fn hyphenated_words_typed_in_the_wrong_layout_are_still_corrected() {
 fn the_apps_own_name_is_corrected_from_a_cyrillic_layout() {
     let db = LayoutDb::load_embedded();
     let en_us = LayoutId::from("en-US");
-    let en_gb = LayoutId::from("en-GB");
     // The physical keys of "poltertype" — what reaches the app is
     // whatever the active layout makes of them.
     let keys = keys_for(&db, &en_us, "poltertype").expect("en-US maps every ASCII token");
@@ -196,7 +214,9 @@ fn the_apps_own_name_is_corrected_from_a_cyrillic_layout() {
     for native in ["uk-UA", "ru-RU"] {
         let native = LayoutId::from(native);
         match verdict(&db, &native, &keys) {
-            Verdict::Switch(v) if v.best_layout == en_us || v.best_layout == en_gb => {}
+            // Any English: en-US, en-GB and en-CA read the same dictionary,
+            // so which of them wins a tie is not what this test is about.
+            Verdict::Switch(v) if v.best_layout.as_str().starts_with("en-") => {}
             other => missed.push(format!("{native}: {other:?}")),
         }
     }

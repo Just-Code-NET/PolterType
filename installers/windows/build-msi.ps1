@@ -83,6 +83,9 @@ $dataDir = if ($env:DATA_DIR) { $env:DATA_DIR } else { 'target\dist\data' }
 if (-not (Test-Path (Join-Path $dataDir 'wordlists\en_us.fst'))) {
     throw "Data tree not found at '$dataDir' (no en_us.fst). Build poltertype-core first: `cargo build --release -p poltertype-app`."
 }
+if (-not (Test-Path (Join-Path $dataDir 'languages.json'))) {
+    throw "No languages.json in '$dataDir': the data tree predates the language catalog. Rebuild poltertype-core."
+}
 $dataDirAbs = (Resolve-Path $dataDir).Path
 
 $outDir = if ($env:OUT_DIR) { $env:OUT_DIR } else { 'target\dist' }
@@ -99,14 +102,26 @@ if ($env:ICON_PATH -and (Test-Path $env:ICON_PATH)) {
     $iconArgs = @("-dIconPath=$iconAbs")
 }
 
+# ─── layouts and bundled dictionaries ────────────────────────────────
+# Authored from the catalog the build wrote next to the data
+# (languages.json) so the installer and the app can never disagree about
+# which languages exist. The generator only emits files that are really in
+# the data tree.
+$python = if (Get-Command python -ErrorAction SilentlyContinue) { 'python' } else { 'python3' }
+$wxsPath = (Resolve-Path 'installers\wix\main.wxs').Path
+$langWxs = Join-Path $outDirAbs 'languages.wxs'
+& $python -I 'installers\wix\gen_languages.py' $dataDirAbs $langWxs
+if ($LASTEXITCODE -ne 0) { throw "gen_languages.py failed (exit $LASTEXITCODE)" }
+
+
 # ─── build ────────────────────────────────────────────────────────────
 $wix = Get-WixBinDir
-$wxsPath = (Resolve-Path 'installers\wix\main.wxs').Path
 $tagged = "poltertype-$fileVersion-x86_64-pc-windows-msvc"
-$wixobj = Join-Path $outDirAbs "$tagged.wixobj"
-$msi    = Join-Path $outDirAbs "$tagged.msi"
+$wixobjDir = Join-Path $outDirAbs "$tagged-obj"
+New-Item -ItemType Directory -Force -Path $wixobjDir | Out-Null
+$msi = Join-Path $outDirAbs "$tagged.msi"
 
-Write-Host "candle: $wxsPath  →  $wixobj"
+Write-Host "candle: $wxsPath + $langWxs"
 & "$wix\candle.exe" `
     "-dProductVersion=$msiVersion" `
     "-dBinPath=$binAbs" `
@@ -114,19 +129,19 @@ Write-Host "candle: $wxsPath  →  $wixobj"
     "-dDataDir=$dataDirAbs" `
     @iconArgs `
     -arch x64 `
-    -out $wixobj `
-    $wxsPath
+    -out "$wixobjDir\" `
+    $wxsPath $langWxs
 if ($LASTEXITCODE -ne 0) { throw "candle.exe failed (exit $LASTEXITCODE)" }
 
-Write-Host "light:  $wixobj  →  $msi"
-# -spdb skips the .wixpdb (we don't need symbol info for MSI). No UI
-# extension: a perUser install runs through the system's default
-# dialog flow; pulling WixUIExtension in just adds a wizard with a
-# license screen that nobody reads.
+Write-Host "light:  $wixobjDir\*.wixobj  →  $msi"
+# -spdb skips the .wixpdb (we don't need symbol info for MSI).
+# No wizard: the install is per-user and silent. Languages are chosen in
+# the app, which downloads the dictionaries for the user's keyboards.
 & "$wix\light.exe" `
     -spdb `
+    -cultures:en-us `
     -out $msi `
-    $wixobj
+    "$wixobjDir\main.wixobj" "$wixobjDir\languages.wixobj"
 if ($LASTEXITCODE -ne 0) { throw "light.exe failed (exit $LASTEXITCODE)" }
 
 Write-Host ""

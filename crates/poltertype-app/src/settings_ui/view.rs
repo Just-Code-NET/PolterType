@@ -107,10 +107,18 @@ impl SettingsApp {
     fn nav_groups(&self) -> Vec<Vec<(&'static str, Pane)>> {
         let attention = self.setup.needs_attention();
         let setup = (setup_nav_label(attention), Pane::Setup);
+        // A dot, not a number: this is "something is waiting here", and the
+        // pane says what. Only for keyboards the user has — a catalog full
+        // of downloadable languages is not an alert.
+        let languages = if self.keyboards_missing_dictionary() > 0 {
+            tr("nav.languages_todo", "Languages ●")
+        } else {
+            tr("nav.languages", "Languages")
+        };
         let mut groups = vec![
             vec![
                 (tr("nav.general", "General"), Pane::General),
-                (tr("nav.languages", "Languages"), Pane::Languages),
+                (languages, Pane::Languages),
                 (tr("nav.hotkeys", "Hotkeys"), Pane::Hotkeys),
                 (tr("nav.suggestions", "Suggestions"), Pane::Suggestions),
                 (tr("nav.commands", "Commands"), Pane::Commands),
@@ -268,114 +276,6 @@ impl SettingsApp {
         })
         .width(Length::Fill)
         .style(theme::sidebar)
-        .into()
-    }
-
-    pub(super) fn view_languages(&self) -> Element<'_, Message> {
-        let b = self.brand();
-        // The effective state, not the raw list: an empty allow-list
-        // means every OS layout is active, and rendering it literally
-        // showed a fresh install zero ticked boxes while every layout
-        // was in fact being considered.
-        let allow_list = &self.settings.languages.active;
-        let implicit_all = allow_list.is_empty();
-
-        // Lead with WHERE the list comes from — first-run users read
-        // "en-US / uk-UA" as a product default and hunt for an "add
-        // language" button that deliberately does not exist: the OS
-        // keyboard configuration is the list, so there is no second one
-        // to drift out of sync.
-        let subtitle = tr(
-            "languages.subtitle",
-            "This list mirrors the keyboard layouts enabled in your \
-             operating system. To add or remove a language, change your \
-             system's keyboard settings, then reopen this window.",
-        )
-        .to_owned();
-
-        let status = if implicit_all {
-            tr(
-                "languages.status_all",
-                "All of them are currently considered. Untick 'Active' to \
-                 restrict PolterType to a subset.",
-            )
-            .to_owned()
-        } else {
-            tr_args(
-                "languages.status_restricted",
-                "Restricted to {} layout(s). Tick more to include them, \
-                 or hit 'Reset to defaults' on the About pane to go back \
-                 to 'use every OS layout'.",
-                &[&allow_list.len().to_string()],
-            )
-        };
-
-        let mut col = Column::new()
-            .spacing(14)
-            .push(pane_header(
-                b,
-                tr("languages.languages", "Languages"),
-                subtitle,
-            ))
-            .push(Text::new(status).size(12).color(b.muted));
-
-        if self.os_layouts.is_empty() {
-            col = col.push(card(
-                Text::new(tr(
-                    "ui.no_os_layouts",
-                    "No OS layouts detected. Add languages in your system's keyboard \
-                     settings, then reopen this window.",
-                ))
-                .size(13)
-                .color(b.muted),
-            ));
-        } else {
-            let mut rows = Column::new().spacing(10);
-            for id in &self.os_layouts {
-                let is_active_effective = implicit_all || allow_list.contains(id);
-                let is_ignored = self.settings.languages.ignored.contains(id);
-                rows = rows.push(
-                    Row::new()
-                        .spacing(20)
-                        .align_y(Alignment::Center)
-                        .push(
-                            Text::new(id.as_str().to_string())
-                                .size(13)
-                                .font(Font::MONOSPACE)
-                                .width(Length::Fill),
-                        )
-                        .push(
-                            Checkbox::new(is_active_effective)
-                                .label(tr("languages.active", "Active"))
-                                .text_size(13)
-                                .on_toggle({
-                                    let id = id.clone();
-                                    move |flag| Message::LanguageToggled(id.clone(), flag)
-                                }),
-                        )
-                        .push(
-                            Checkbox::new(is_ignored)
-                                .label(tr("languages.ignore", "Ignore"))
-                                .text_size(13)
-                                .on_toggle({
-                                    let id = id.clone();
-                                    move |flag| Message::LanguageIgnoreToggled(id.clone(), flag)
-                                }),
-                        ),
-                );
-            }
-            col = col.push(card(rows));
-        }
-
-        col.push(tip(
-            b,
-            tr(
-                "languages.tip",
-                "Tip: 'Active' is the allow-list — when nothing is restricted \
-                 every OS layout is included. 'Ignore' is a hard veto and \
-                 always wins.",
-            ),
-        ))
         .into()
     }
 

@@ -114,7 +114,7 @@ pub(crate) fn file_name_from_url(url: &str) -> String {
     clean
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write;
     bytes.iter().fold(String::new(), |mut s, b| {
         // Writing to a String is infallible; the Result exists only to

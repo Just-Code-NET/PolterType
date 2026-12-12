@@ -8,7 +8,7 @@
 
 use super::gvariant::{array_body, split_top_level, tuples, unquote};
 use super::*;
-use crate::linux::shared::xkb_to_bcp47;
+use crate::linux::shared::xkb_variant_to_bcp47;
 use crate::{LayoutError, LayoutId};
 use std::process::Command;
 
@@ -88,9 +88,14 @@ fn parse_source(tuple: &str) -> Option<InputSource> {
     if layout.is_empty() {
         return None;
     }
+    let variant = unquote(fields[FIELD_VARIANT]).unwrap_or_default();
     Some(InputSource {
         index: fields[FIELD_INDEX].trim().parse().ok()?,
-        layout: LayoutId::new(xkb_to_bcp47(&layout).map(str::to_owned).unwrap_or(layout)),
+        layout: LayoutId::new(
+            xkb_variant_to_bcp47(&layout, &variant)
+                .map(str::to_owned)
+                .unwrap_or(layout),
+        ),
         is_current: fields[FIELD_IS_CURRENT].trim() == "true",
     })
 }

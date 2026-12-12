@@ -21,6 +21,7 @@ directories = { workspace = true }
 
 ureq   = { workspace = true }
 sha2   = { workspace = true }
+flate2 = "1"
 semver = { workspace = true }
 
 ed25519-dalek = { workspace = true }

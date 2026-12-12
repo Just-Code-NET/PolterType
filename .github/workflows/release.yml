@@ -255,16 +255,98 @@ jobs:
           $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
           pwsh installers/windows/build-msi.ps1
 
+      # Every installer carries the same thing: all layouts and English. The
+      # other dictionaries are language packs the app downloads, so what the
+      # MSI must NOT contain is as much a check as what it must.
+      - name: Smoke-test the MSI (contents, upgrade over itself, uninstall)
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem target/dist/poltertype-*-x86_64-pc-windows-msvc.msi).FullName
+          $root = Join-Path $env:LOCALAPPDATA 'PolterType contributors\PolterType'
+          $wl = Join-Path $root 'data\wordlists'
+          $log = Join-Path $env:RUNNER_TEMP 'msi.log'
+          function Run-Msi([string[]]$msiArgs) {
+            $p = Start-Process msiexec.exe -ArgumentList $msiArgs -Wait -PassThru
+            if ($p.ExitCode -ne 0) {
+              Get-Content $log -Tail 80
+              throw "msiexec $($msiArgs -join ' ') exited $($p.ExitCode)"
+            }
+          }
+          function Expect($ok, $what) { if (-not $ok) { throw "FAILED: $what" } else { Write-Host "ok: $what" } }
+
+          Run-Msi @('/i', "`"$msi`"", '/qn', '/l*v', "`"$log`"")
+          Expect (Test-Path "$wl\en_us.fst") 'English dictionary installed'
+          Expect (-not (Test-Path "$wl\uk_ua.fst")) 'Ukrainian dictionary is a language pack, not in the installer'
+          $layouts = (Get-ChildItem "$root\data\layout-mappings\*.toml").Count
+          Expect ($layouts -ge 60) "every layout is installed ($layouts files)"
+          Expect (Test-Path "$root\data\languages.toml") 'the language catalog is installed'
+          Expect (Test-Path "$root\poltertype.exe") 'the application is installed'
+
+          Run-Msi @('/i', "`"$msi`"", '/qn', '/l*v', "`"$log`"")
+          Expect (Test-Path "$root\poltertype.exe") 'installing over itself keeps the application'
+
+          Run-Msi @('/x', "`"$msi`"", '/qn', '/l*v', "`"$log`"")
+          Expect (-not (Test-Path $root)) 'uninstall removes the install directory'
+
       - uses: actions/upload-artifact@v4
         with:
           name: msi-x86_64
           path: target/dist/poltertype-*-x86_64-pc-windows-msvc.msi
           if-no-files-found: error
 
+  # ─── Language packs: dictionaries that are not in the installers ─────
+  #
+  # Catalog rows with `download = true` ship no words in the MSI, DMG or
+  # AppImage. The app fetches them from this release when the user agrees
+  # (Settings -> Languages). The words are not committed either: they are
+  # expanded here from the upstream Hunspell sources, so a pack can never
+  # drift from what `xtask/src/consts.rs` says it was built from.
+  #
+  # `packs.json` leaves this job UNSIGNED, like `latest.json`: the
+  # maintainer signs it (see the release job's reminder).
+  packs:
+    name: Language packs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-targets: false
+
+      - name: Install native deps (poltertype-core links the input crates)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config libdbus-1-dev libudev-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libx11-dev libxi-dev libxtst-dev libxdo-dev \
+            libgtk-3-dev libayatana-appindicator3-dev libasound2-dev \
+            cmake libayatana-indicator3-dev libdbusmenu-gtk3-dev
+
+      - name: Fetch and expand the dictionaries
+        run: |
+          stems=$(grep 'download = true' data/languages.toml | sed -E 's/.*stem = "([a-z_]+)".*/\1/')
+          cargo run --locked -p xtask -- wordlists fetch $stems
+
+      - name: Build the dictionaries (build.rs writes target/dist/packs)
+        run: cargo build --release --locked -p poltertype-core
+
+      - name: Compress and index
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0-dev' }}
+        run: cargo run --locked -p xtask -- packs build --tag "$TAG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: language-packs
+          path: target/dist/packs-out/*
+          if-no-files-found: error
+
   # ─── Publish: only when triggered by a tag ───────────────────────────
   release:
     name: GitHub Release
-    needs: [appimage, dmg, msi]
+    needs: [appimage, dmg, msi, packs]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -374,6 +456,15 @@ jobs:
             echo "gh release upload ${TAG} /tmp/latest.json --clobber"
             echo '```'
             echo
+            echo 'The language-pack index is signed with the same key, or the app will'
+            echo 'refuse every pack download:'
+            echo
+            echo '```bash'
+            echo "gh release download ${TAG} --pattern packs.json --dir /tmp --clobber"
+            echo 'cargo xtask packs sign /tmp/packs.json --key ~/.config/poltertype-signing/release.key'
+            echo "gh release upload ${TAG} /tmp/packs.json --clobber"
+            echo '```'
+            echo
             echo '`sign` verifies its own output against the public key compiled into the'
             echo 'app, so a mismatch fails there rather than on a user machine.'
           } >> "$GITHUB_STEP_SUMMARY"
@@ -388,6 +479,8 @@ jobs:
             dist/poltertype-*-universal-apple-darwin.dmg
             dist/poltertype-*-x86_64-pc-windows-msvc.msi
             dist/latest.json
+            dist/packs.json
+            dist/pack-*.gz
           draft: true
           fail_on_unmatched_files: true
           generate_release_notes: true

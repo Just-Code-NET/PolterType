@@ -126,6 +126,12 @@ impl KeyGate {
         true
     }
 
+    /// The keys claimed right now — empty once the claim's deadline has
+    /// passed. For diagnostics and tests; the hooks read the same state.
+    pub fn claimed_keys(&self) -> ClaimSet {
+        self.claims.armed()
+    }
+
     /// Let every claimed key through again. Idempotent. A key whose
     /// press was already kept back stays kept back until its release.
     pub fn release_claim(&self) {

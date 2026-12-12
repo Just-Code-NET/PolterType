@@ -32,6 +32,11 @@ impl SwitcherEngine {
     /// and nothing in others, and the replacement cannot know how many
     /// to erase.
     pub(super) fn claim_suggestion_keys(&self, pending: &PendingSuggestion) {
+        self.sync_claims(Some(pending));
+    }
+
+    /// The keys `pending` answers to.
+    pub(super) fn suggestion_claim_set(pending: &PendingSuggestion) -> ClaimSet {
         let mut keys = ClaimSet::default();
         if let Some(a) = pending.accept {
             keys = keys.with_digit_modifiers(Modifiers {
@@ -56,11 +61,7 @@ impl SwitcherEngine {
                 keys = keys.with(ClaimKey::Enter);
             }
         }
-        if keys.is_empty() {
-            self.key_gate.release_claim();
-        } else {
-            self.key_gate.claim(keys, pending.deadline);
-        }
+        keys
     }
 
     /// Act on a keystroke the listener kept back for the tooltip.
@@ -85,7 +86,11 @@ impl SwitcherEngine {
                 None
             }
             Some(ClaimKey::Enter) => {
-                self.claimed_accept_target(|p| p.highlight.filter(|_| p.arrows))
+                let row = self.claimed_accept_target(|p| p.highlight.filter(|_| p.arrows));
+                if row.is_none() {
+                    self.guard_held_enter(ev.scancode, buffer, key_rx);
+                }
+                row
             }
             Some(ClaimKey::Function(n)) => {
                 self.claimed_accept_target(|p| p.function_keys.then(|| usize::from(n) - 1))

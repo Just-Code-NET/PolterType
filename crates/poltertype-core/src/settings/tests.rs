@@ -81,6 +81,27 @@ fn suggestion_key_modes_round_trip_and_forgive_junk() {
     assert_eq!(back.suggestions.navigation, "arrows");
 }
 
+#[test]
+fn the_enter_guard_is_off_unless_asked_for_and_forgives_junk() {
+    let s: Settings = toml::from_str("schema_version = 1\n").expect("parse");
+    assert_eq!(
+        EnterGuard::from_config(&s.engine.enter_guard),
+        EnterGuard::Off
+    );
+    for mode in [EnterGuard::Off, EnterGuard::Ask, EnterGuard::Fix] {
+        assert_eq!(EnterGuard::from_config(mode.config_value()), mode);
+    }
+    assert_eq!(EnterGuard::from_config(" ASK "), EnterGuard::Ask);
+    assert_eq!(EnterGuard::from_config("always"), EnterGuard::Off);
+
+    let raw = "schema_version = 1\n\n[engine]\nenter_guard = \"fix\"\n";
+    let s: Settings = toml::from_str(raw).expect("parse");
+    assert_eq!(
+        EnterGuard::from_config(&s.engine.enter_guard),
+        EnterGuard::Fix
+    );
+}
+
 /// Every user upgrading from 0.3.x has a `config.toml` with no
 /// `[updates]` section at all. It has to keep working, and it has to
 /// land on "updates on" — a silent fallback to *off* would mean the

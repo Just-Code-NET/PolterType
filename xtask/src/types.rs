@@ -20,6 +20,37 @@ pub(crate) struct HunspellSource {
     pub(crate) extras: Extras,
 }
 
+/// A word-frequency list used as a dictionary where no Hunspell source
+/// exists. Words only — no inflection rules — so it is only as good as the
+/// corpus: a count floor keeps the typos out.
+pub(crate) struct FrequencySource {
+    /// Output file under `data/wordlists/`, e.g. `"fi_fi.txt.gz"`.
+    pub(crate) output: &'static str,
+    /// One `word count` pair per line.
+    pub(crate) url: &'static str,
+    /// Words seen fewer times than this are dropped.
+    pub(crate) min_count: u64,
+    /// Add to the dictionary already built for this stem instead of
+    /// replacing it. For languages whose Hunspell dictionary exists but
+    /// misses the closed-class and modern words (hu `hogy`, nl `zijn`).
+    pub(crate) supplement: bool,
+}
+
+/// A language list counted out of that language's Wikipedia, for the
+/// languages no dictionary or frequency list exists for. The dump is the
+/// raw text of every article; a word is kept when it is spelled in the
+/// language's own script (where the script is unique to it) and is seen
+/// often enough that a typo or a quoted foreign name cannot qualify.
+pub(crate) struct WikiSource {
+    pub(crate) output: &'static str,
+    /// `…-latest-pages-articles.xml.bz2` of the language's Wikipedia.
+    pub(crate) url: &'static str,
+    pub(crate) min_count: u64,
+    /// Keep only words written entirely in Ethiopic script (Amharic).
+    pub(crate) ethiopic_only: bool,
+    pub(crate) supplement: bool,
+}
+
 /// Applied in field order after the `.dic` is processed. Every entry
 /// names its reason where it is listed.
 pub(crate) struct Extras {

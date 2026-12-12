@@ -30,4 +30,5 @@ pub(crate) const ACTIVATE_INPUT_SOURCE_INDEX: &str = "org.Cinnamon.ActivateInput
 pub(crate) const SOURCE_FIELDS: usize = 12;
 pub(crate) const FIELD_INDEX: usize = 2;
 pub(crate) const FIELD_XKB_LAYOUT: usize = 7;
+pub(crate) const FIELD_VARIANT: usize = 8;
 pub(crate) const FIELD_IS_CURRENT: usize = 11;

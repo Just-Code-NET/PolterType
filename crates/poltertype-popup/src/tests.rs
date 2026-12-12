@@ -32,6 +32,7 @@ fn model(entries: Vec<PopupEntry>, accept_hint: Option<&str>) -> PopupModel {
         function_keys: false,
         arrows: false,
         selected: None,
+        notice: None,
     }
 }
 
@@ -409,6 +410,9 @@ fn footer_names_the_keys_that_accept() {
         "F1\u{2026}F2 · Up/Down, Enter · click to replace"
     );
     assert_eq!(footer_text(&model(two(), None)), "click to replace");
+    let mut held = model(two(), None);
+    held.notice = Some("Enter held".into());
+    assert_eq!(footer_text(&held), "Enter held");
 }
 
 /// The keyboard highlight must be visible without the pointer near.

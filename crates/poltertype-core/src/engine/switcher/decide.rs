@@ -431,6 +431,19 @@ impl SwitcherEngine {
             return;
         }
 
+        // What the detectors are about to be handed: lengths only, never
+        // the text. An unexplained "no detector had an opinion" is
+        // otherwise indistinguishable from "no candidate layout was
+        // offered" and from "every rendering was empty".
+        debug!(
+            current = %current_layout,
+            candidates = ?candidates
+                .iter()
+                .map(|(l, t)| (l.as_str(), t.chars().count()))
+                .collect::<Vec<_>>(),
+            "detector input"
+        );
+
         let ctx = poltertype_detect::DetectionContext {
             current_layout: &current_layout,
             candidates: &candidates,

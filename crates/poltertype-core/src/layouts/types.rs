@@ -328,4 +328,20 @@ pub struct LoadOptions<'a> {
     /// `None` (or an empty slice) leaves the bundled tables alone.
     /// See [`super::os_keymap`].
     pub os_keymaps: Option<&'a [poltertype_types::OsKeymap]>,
+    /// Directories that may hold a `wordlists/` tree besides the data
+    /// directory — downloaded language packs. See
+    /// [`crate::languages::pack_roots`]. Empty: only bundled dictionaries.
+    pub pack_roots: &'a [std::path::PathBuf],
+}
+
+/// One language the data directory ships: the layout TOML to read and
+/// the wordlist stem behind it.
+///
+/// `dictionary` is `None` for a layout that ships without words, and is
+/// a *different* stem when a regional keyboard shares its language's
+/// dictionary (`fr-CA` reads `fr_fr`).
+#[derive(Debug, Clone, Copy)]
+pub struct BundledLanguage {
+    pub stem: &'static str,
+    pub dictionary: Option<&'static str>,
 }

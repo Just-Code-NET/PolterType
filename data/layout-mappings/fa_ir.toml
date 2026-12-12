@@ -1,0 +1,69 @@
+# Layout mapping: فارسی (Persian).
+#
+# Generated from xkb `ir` (scripts/gen-layout-from-xkb.py) and keyed by
+# Win SC Set-1 scancode. Only the plain and shift levels are tracked; AltGr
+# characters are deliberately absent. Where a key is not listed it produces
+# nothing at those levels. If your keyboard differs, copy this file to
+# <config-dir>/poltertype/layouts/ and edit — a user TOML with the same id
+# wins over the bundled one.
+
+id     = "fa-IR"
+name   = "فارسی"
+script = "Arabic"
+
+[keys]
+# Number row
+0x02 = { plain = "۱", shift = "!" }
+0x03 = { plain = "۲", shift = "٬" }
+0x04 = { plain = "۳", shift = "٫" }
+0x05 = { plain = "۴", shift = "﷼" }
+0x06 = { plain = "۵", shift = "٪" }
+0x07 = { plain = "۶", shift = "×" }
+0x08 = { plain = "۷", shift = "،" }
+0x09 = { plain = "۸", shift = "*" }
+0x0A = { plain = "۹", shift = ")" }
+0x0B = { plain = "۰", shift = "(" }
+0x0C = { plain = "-", shift = "ـ" }
+0x0D = { plain = "=", shift = "+" }
+# Top letter row
+0x10 = { plain = "ض", shift = "ْ" }
+0x11 = { plain = "ص", shift = "ٌ" }
+0x12 = { plain = "ث", shift = "ٍ" }
+0x13 = { plain = "ق", shift = "ً" }
+0x14 = { plain = "ف", shift = "ُ" }
+0x15 = { plain = "غ", shift = "ِ" }
+0x16 = { plain = "ع", shift = "َ" }
+0x17 = { plain = "ه", shift = "ّ" }
+0x18 = { plain = "خ", shift = "]" }
+0x19 = { plain = "ح", shift = "[" }
+0x1A = { plain = "ج", shift = "}" }
+0x1B = { plain = "چ", shift = "{" }
+# Home row
+0x1E = { plain = "ش", shift = "ؤ" }
+0x1F = { plain = "س", shift = "ئ" }
+0x20 = { plain = "ی", shift = "ي" }
+0x21 = { plain = "ب", shift = "إ" }
+0x22 = { plain = "ل", shift = "أ" }
+0x23 = { plain = "ا", shift = "آ" }
+0x24 = { plain = "ت", shift = "ة" }
+0x25 = { plain = "ن", shift = "»" }
+0x26 = { plain = "م", shift = "«" }
+0x27 = { plain = "ک", shift = ":" }
+0x28 = { plain = "گ", shift = "؛" }
+# Left of 1 (backtick position)
+0x29 = { plain = "\u200D", shift = "÷" }
+# Key above Enter
+0x2B = { plain = "\\", shift = "|" }
+# Bottom row
+0x2C = { plain = "ظ", shift = "ك" }
+0x2D = { plain = "ط", shift = "ٓ" }
+0x2E = { plain = "ز", shift = "ژ" }
+0x2F = { plain = "ر", shift = "ٰ" }
+0x30 = { plain = "ذ", shift = "\u200C" }
+0x31 = { plain = "د", shift = "ٔ" }
+0x32 = { plain = "پ", shift = "ء" }
+0x33 = { plain = "و", shift = ">" }
+0x34 = { plain = ".", shift = "<" }
+0x35 = { plain = "/", shift = "؟" }
+# Extra key of the 105-key board, left of Z
+0x56 = { plain = "<", shift = ">" }

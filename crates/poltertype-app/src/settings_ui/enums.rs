@@ -6,7 +6,9 @@ use iced::widget::text_editor;
 use poltertype_core::engine::{ModRole, ModSet};
 use poltertype_core::i18n::tr;
 use poltertype_core::plugins::SettingValue;
-use poltertype_core::settings::{AcceptKeys, SuggestionNavigation, TooltipSpot, TrayIconStyle};
+use poltertype_core::settings::{
+    AcceptKeys, EnterGuard, SuggestionNavigation, TooltipSpot, TrayIconStyle,
+};
 use poltertype_input::ReplaySpeed;
 use poltertype_layout::LayoutId;
 
@@ -228,6 +230,18 @@ pub enum Message {
     PluginSearchChanged(usize, String),
     /// The window's "Advanced settings" switch.
     AdvancedToggled(bool),
+    /// Text typed into the Languages pane's search box.
+    LanguageFilterChanged(String),
+    /// Download one dictionary (its stem). The first press also fetches
+    /// the signed pack index.
+    PackDownload(String),
+    /// Download every dictionary the user's own keyboards are missing.
+    PackDownloadMany(Vec<String>),
+    PackRemove(String),
+    /// A dictionary was installed or removed, possibly by the tray.
+    PacksOnDiskChanged,
+    PackIndexLoaded(Result<std::sync::Arc<poltertype_update::PackManifest>, String>),
+    PackEvent(super::pack_ui::PackEvent),
     LanguageToggled(LayoutId, bool),
     LanguageIgnoreToggled(LayoutId, bool),
     AutostartToggled(bool),
@@ -313,6 +327,8 @@ pub enum Message {
     SuggestionAcceptKeysChanged(AcceptKeys),
     /// `[suggestions].navigation` chips.
     SuggestionNavigationChanged(SuggestionNavigation),
+    /// `[engine].enter_guard` chips on the General pane.
+    EnterGuardChanged(EnterGuard),
 
     /// Segmented theme picker on the General pane. Applies to the
     /// window immediately; persisted via the normal footer Save.

@@ -1,0 +1,69 @@
+# Layout mapping: Македонски (Macedonian).
+#
+# Generated from xkb `mk` (scripts/gen-layout-from-xkb.py) and keyed by
+# Win SC Set-1 scancode. Only the plain and shift levels are tracked; AltGr
+# characters are deliberately absent. Where a key is not listed it produces
+# nothing at those levels. If your keyboard differs, copy this file to
+# <config-dir>/poltertype/layouts/ and edit — a user TOML with the same id
+# wins over the bundled one.
+
+id     = "mk-MK"
+name   = "Македонски"
+script = "Cyrillic"
+
+[keys]
+# Number row
+0x02 = { plain = "1", shift = "!" }
+0x03 = { plain = "2", shift = "„" }
+0x04 = { plain = "3", shift = "“" }
+0x05 = { plain = "4", shift = "$" }
+0x06 = { plain = "5", shift = "%" }
+0x07 = { plain = "6", shift = "^" }
+0x08 = { plain = "7", shift = "&" }
+0x09 = { plain = "8", shift = "*" }
+0x0A = { plain = "9", shift = "(" }
+0x0B = { plain = "0", shift = ")" }
+0x0C = { plain = "-", shift = "_" }
+0x0D = { plain = "=", shift = "+" }
+# Top letter row
+0x10 = { plain = "љ", shift = "Љ" }
+0x11 = { plain = "њ", shift = "Њ" }
+0x12 = { plain = "е", shift = "Е" }
+0x13 = { plain = "р", shift = "Р" }
+0x14 = { plain = "т", shift = "Т" }
+0x15 = { plain = "ѕ", shift = "Ѕ" }
+0x16 = { plain = "у", shift = "У" }
+0x17 = { plain = "и", shift = "И" }
+0x18 = { plain = "о", shift = "О" }
+0x19 = { plain = "п", shift = "П" }
+0x1A = { plain = "ш", shift = "Ш" }
+0x1B = { plain = "ѓ", shift = "Ѓ" }
+# Home row
+0x1E = { plain = "а", shift = "А" }
+0x1F = { plain = "с", shift = "С" }
+0x20 = { plain = "д", shift = "Д" }
+0x21 = { plain = "ф", shift = "Ф" }
+0x22 = { plain = "г", shift = "Г" }
+0x23 = { plain = "х", shift = "Х" }
+0x24 = { plain = "ј", shift = "Ј" }
+0x25 = { plain = "к", shift = "К" }
+0x26 = { plain = "л", shift = "Л" }
+0x27 = { plain = "ч", shift = "Ч" }
+0x28 = { plain = "ќ", shift = "Ќ" }
+# Left of 1 (backtick position)
+0x29 = { plain = "`", shift = "~" }
+# Key above Enter
+0x2B = { plain = "ж", shift = "Ж" }
+# Bottom row
+0x2C = { plain = "з", shift = "З" }
+0x2D = { plain = "џ", shift = "Џ" }
+0x2E = { plain = "ц", shift = "Ц" }
+0x2F = { plain = "в", shift = "В" }
+0x30 = { plain = "б", shift = "Б" }
+0x31 = { plain = "н", shift = "Н" }
+0x32 = { plain = "м", shift = "М" }
+0x33 = { plain = ",", shift = ";" }
+0x34 = { plain = ".", shift = ":" }
+0x35 = { plain = "/", shift = "?" }
+# Extra key of the 105-key board, left of Z
+0x56 = { plain = "<", shift = ">" }

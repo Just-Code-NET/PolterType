@@ -14,7 +14,7 @@ use crate::engine::consts::{
 };
 use crate::engine::enums::{Either, EngineCommand, SwitcherEvent};
 use crate::engine::heuristics::{
-    is_modifier_scancode, is_paste_shortcut, moves_caret_or_selection,
+    is_modifier_scancode, is_paste_shortcut, leaves_text_field, moves_caret_or_selection,
 };
 
 use super::engine::SwitcherEngine;
@@ -47,7 +47,10 @@ impl SwitcherEngine {
             };
 
             match event {
-                Either::Cmd(cmd) => self.handle_command(cmd, &mut buffer, &key_rx),
+                Either::Cmd(cmd) => {
+                    self.handle_command(cmd, &mut buffer, &key_rx);
+                    self.refresh_enter_guard(&buffer);
+                }
                 Either::Key(ev) => {
                     // Our own echoes (Linux behind keyd & friends),
                     // swallowed before anything else can act on them.
@@ -62,6 +65,7 @@ impl SwitcherEngine {
                         // idleness, not a caret move.
                         last_event_at = Instant::now();
                         self.handle_claimed_key(&ev, &mut buffer, &key_rx);
+                        self.refresh_enter_guard(&buffer);
                         continue;
                     }
                     self.click_grace_tick(&ev);
@@ -110,6 +114,7 @@ impl SwitcherEngine {
                     while let Ok(cmd) = cmd_rx.try_recv() {
                         self.handle_command(cmd, &mut buffer, &key_rx);
                     }
+                    self.refresh_enter_guard(&buffer);
                 }
             }
         }
@@ -418,10 +423,15 @@ impl SwitcherEngine {
             //
             // The pause chord is deliberately not exempt: its default
             // key is Space, which the buffer reads as a word boundary.
-            buffer.abandon();
-            // A shortcut can also move the caret (Ctrl+End,
-            // app-specific jumps), so the next word may start mid-word.
-            buffer.mark_context_unclean();
+            if leaves_text_field(ev.scancode, ev.modifiers) {
+                buffer.leave();
+            } else {
+                buffer.abandon();
+                // A shortcut can also move the caret (Ctrl+End,
+                // app-specific jumps), so the next word may start
+                // mid-word.
+                buffer.mark_context_unclean();
+            }
             if moves_caret_or_selection(ev.scancode) {
                 // Except when the shortcut is one we can read. A
                 // correction backspaces *from the caret*, so a stash

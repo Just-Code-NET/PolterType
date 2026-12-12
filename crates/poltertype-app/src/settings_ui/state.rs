@@ -18,6 +18,15 @@ pub use super::types::{ModCapture, SaveBanner};
 pub struct SettingsApp {
     pub(super) settings: Settings,
     pub(super) os_layouts: Vec<LayoutId>,
+    /// Every language the build knows, from `languages.toml`. Empty when
+    /// the data directory has none — the pane then lists only the OS
+    /// layouts, as it did before the catalog.
+    pub(super) catalog: Vec<poltertype_core::languages::Language>,
+    /// Where each language's dictionary stands, by layout stem. Refreshed
+    /// whenever a pack is installed or removed.
+    pub(super) dict_states:
+        std::collections::HashMap<String, poltertype_core::languages::DictionaryState>,
+    pub(super) packs: super::pack_ui::PackUi,
     pub(super) config_path: PathBuf,
     pub(super) store: Arc<SettingsStore>,
     pub(super) pane: Pane,
@@ -157,7 +166,13 @@ impl SettingsApp {
         let setup =
             poltertype_input::setup::probe_setup(&store.snapshot().updates.local_signing_identity);
         let advanced = settings.general.advanced_settings;
+        let data_dir = poltertype_core::resolve_data_dir().unwrap_or_default();
+        let catalog = poltertype_core::languages::catalog(&data_dir);
+        let dict_states = super::pack_ui::states(&catalog, &data_dir);
         Self {
+            catalog,
+            dict_states,
+            packs: super::pack_ui::PackUi::default(),
             settings,
             os_layouts,
             config_path,
@@ -302,6 +317,8 @@ impl SettingsApp {
         let close_sub = Subscription::batch([
             iced::window::close_requests().map(Message::WindowCloseRequested),
             iced::window::resize_events().map(|(_, size)| Message::WindowResized(size.width)),
+            // The tray fetches dictionaries while this window is open.
+            super::pack_ui::watch(),
         ]);
 
         if self.capturing.is_none() {

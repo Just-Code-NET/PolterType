@@ -11,6 +11,10 @@ pub(crate) const RULES_NAMES_PROPERTY: &str = "_XKB_RULES_NAMES";
 /// Index of the `layout` field inside `_XKB_RULES_NAMES`.
 pub(crate) const LAYOUT_FIELD: usize = 2;
 
+/// The `variant` field: one entry per layout, comma-separated, possibly
+/// empty (`,fr` is "no variant, then fr").
+pub(crate) const VARIANT_FIELD: usize = 3;
+
 /// …and the `options` one after the variants, where the `grp:` toggle
 /// that switches layouts on this session is written.
 pub(crate) const OPTIONS_FIELD: usize = 4;

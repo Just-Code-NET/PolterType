@@ -14,6 +14,9 @@ pub(crate) enum Encoding {
     Latin2,
     /// ISO-8859-7 — Greek.
     Greek,
+    /// ISO-8859-15 — Latin-1 with eight letters swapped for `€ Š š Ž ž Œ œ Ÿ`;
+    /// Estonian needs the `š` and `ž`.
+    Latin9,
 }
 
 /// How much of a Hunspell dictionary to turn into surface forms.
@@ -31,4 +34,11 @@ pub(crate) enum ExpandMode {
     /// 60.6 M forms and a 141 MB `.txt.gz` in every installer, for a
     /// language its script already separates on sight.
     StemsOnly,
+    /// Apply the affix rules **once**: every form one suffix or prefix away
+    /// from the stem, and none of the continuation chains. For
+    /// agglutinative languages (Hungarian) whose rules chain without a
+    /// useful end — case endings after possessives after plurals — where
+    /// `Full` is tens of millions of forms per thousand stems and one layer
+    /// already covers the endings people actually type.
+    Shallow,
 }

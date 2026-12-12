@@ -354,7 +354,9 @@ permission is needed — it uses the `/dev/input/event*` access
 > suggestion tooltip, those keys and the digit accept chord go to
 > PolterType alone while the tooltip is on screen, and to the
 > application the rest of the time. macOS can do this only with
-> `[engine] hold_keys` on; on Wayland nothing can.
+> `[engine] hold_keys` on; on Wayland nothing can. `[engine]
+> enter_guard` uses it the same way: the Enter is kept from the
+> application only while the word being typed reads as the wrong layout.
 > Switch it on if you type fast enough to hit the race — and see
 > [issue #7](https://github.com/Just-Code-NET/PolterType/issues/7) for
 > the measurements. No keyboard wedge was observed at any point.
@@ -537,20 +539,22 @@ PolterType asks for no network permission from the OS, but it does use
 the network, and a document that enumerates the app's capabilities
 should say so rather than leave you to find out from the firewall.
 
-**One outbound connection exists, and it is on by default:** the
-updater checks `github.com` for a new release once a day, and
-downloads an installer when there is one. It sends no body, no query
+**Two kinds of outbound request exist, both to `github.com` and both on
+by default:** the updater checks for a new release once a day and
+downloads an installer when there is one; and on start the app fetches
+the dictionaries your system's keyboards lack
+([LANGUAGE_PACKS.md](LANGUAGE_PACKS.md)). Either sends no body, no query
 string and no identifier — GitHub sees your IP and a User-Agent naming
 the running version, exactly as it would for any download. Nothing
 about what you type ever leaves the machine; there is no telemetry of
 any kind, and this connection must never become a place to add any.
 
-Turn it off with the checkbox on the Settings window's **General**
+Turn both off with the checkbox on the Settings window's **General**
 pane, or `[updates].enabled = false` in `config.toml`. The manifest URL
 is printed on that pane so you can verify the destination yourself.
 See [DECISIONS.md](DECISIONS.md) for the trust model and its limits.
 
-The AI subsystem ([docs/AI.md](AI.md)) is the *second* network
+The AI subsystem ([docs/AI.md](AI.md)) is a separate network
 capability, and it is opt-in at every layer. Since v0.12.0 the
 official installers ship it compiled in — but it makes no request of
 any kind until you write an `[[ai.plugins]]` entry naming an endpoint:

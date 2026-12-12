@@ -180,3 +180,12 @@ pub(crate) const DEFERRED_MENU_LABEL: &str = "Add a missed word to the dictionar
 /// Disabled, and there so the entry can be opened at all: an empty
 /// submenu answers a click with nothing, which reads as a broken menu.
 pub(crate) const DEFERRED_MENU_EMPTY: &str = "No missed words yet";
+
+/// Pauses between attempts to fetch missing dictionaries; the last one
+/// repeats. The first is short because at login the network is often
+/// still coming up.
+pub(crate) const PACK_RETRY_SECS: [u64; 5] = [15, 60, 5 * 60, 15 * 60, 60 * 60];
+
+/// Failed attempts after which the Languages pane is opened, so that an
+/// offline machine is not left wrong in silence.
+pub(crate) const PACK_FAILURES_BEFORE_ASKING: usize = 3;

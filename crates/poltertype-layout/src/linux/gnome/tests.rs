@@ -1,4 +1,5 @@
 use super::*;
+use crate::LayoutId;
 
 /// The name half of the check, kept pure: `session_is_wlroots` also
 /// scans `/proc`, so asserting on it would pass or fail depending
@@ -64,4 +65,17 @@ fn only_the_desktops_that_act_on_the_schema_are_named() {
     ] {
         assert!(!names(value), "{value} must not claim this backend");
     }
+}
+
+#[test]
+fn a_plus_in_a_source_id_carries_the_variant() {
+    let parsed = parse_sources("[('xkb', 'us'), ('xkb', 'ch+fr'), ('xkb', 'ch')]");
+    assert_eq!(
+        parsed,
+        vec![
+            LayoutId::from("en-US"),
+            LayoutId::from("fr-CH"),
+            LayoutId::from("de-CH"),
+        ]
+    );
 }

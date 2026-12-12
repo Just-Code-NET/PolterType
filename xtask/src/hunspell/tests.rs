@@ -130,3 +130,28 @@ fn num_flags_tolerate_empty_chunks() {
     assert!(forms.contains("cats"), "got {forms:?}");
     assert_eq!(forms.len(), 2, "stem + one form only: {forms:?}");
 }
+
+/// nl_NL, ro_RO, sr and is write some rules with no condition field at
+/// all. Hunspell reads that as "always"; refusing the whole `.aff` for
+/// it cost four languages their dictionaries.
+#[test]
+fn a_rule_without_a_condition_applies_unconditionally() {
+    let a = aff("SFX Q Y 1\nSFX Q 0 en\n");
+    let forms = a.expand("huis", "Q");
+    assert!(forms.contains("huisen"), "got {forms:?}");
+}
+
+/// hu_HU: `köszönet/1`, with `AF 1` = `Y`... — the number in the `.dic` is
+/// an index into the `AF` table, and the same goes for `/N` in a rule.
+#[test]
+fn an_af_table_turns_flag_numbers_into_flag_sets() {
+    let a = aff(
+        "SET UTF-8\nAF 2\nAF AB\nAF C\nSFX A Y 1\nSFX A 0 ban .\nSFX B Y 1\nSFX B 0 nak/2 .\nSFX C Y 1\nSFX C 0 ra .\n",
+    );
+    let forms = a.expand("ház", "1");
+    assert!(forms.contains("házban"), "{forms:?}");
+    assert!(forms.contains("háznak"), "{forms:?}");
+    // `nak/2` continues with alias 2 = `C`.
+    assert!(forms.contains("háznakra"), "{forms:?}");
+    assert!(!a.expand("ház", "2").contains("házban"));
+}

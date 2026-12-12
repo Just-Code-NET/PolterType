@@ -24,9 +24,12 @@ mod assets;
 mod executable;
 mod hunspell;
 mod manifest;
+mod packs;
 mod private_file;
+mod release;
 mod style;
 mod version;
+mod wikipedia;
 
 use anyhow::{Result, bail};
 
@@ -58,12 +61,14 @@ fn main() -> Result<()> {
             print_help();
             Ok(())
         }
-        (Some("wordlists"), Some("fetch")) => fetch_wordlists(),
+        (Some("wordlists"), Some("fetch")) => fetch_wordlists(&rest[2..]),
         (Some("hooks"), Some("install")) => install_hooks(),
         (Some("hooks"), Some("uninstall")) => uninstall_hooks(),
         (Some("assets"), Some("icon-png")) => render_png_command(&rest[2..]),
         (Some("assets"), Some("icon-ico")) => render_ico_command(&rest[2..]),
         (Some("manifest"), _) => manifest::run(&rest[1..]),
+        (Some("packs"), _) => packs::run(&rest[1..]),
+        (Some("release"), _) => release::run(&rest[1..]),
         (Some("style"), _) => style::run(&rest[1..]),
         (Some("version"), _) => version::run(&rest[1..]),
         (Some(other), _) => bail!("unknown xtask command: {other} (try `cargo xtask help`)"),

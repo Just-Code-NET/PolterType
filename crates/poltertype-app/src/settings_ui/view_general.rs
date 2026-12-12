@@ -3,7 +3,7 @@
 use iced::widget::{Column, Text};
 use iced::{Element, Font};
 use poltertype_core::i18n::{tr, tr_args};
-use poltertype_core::settings::TrayIconStyle;
+use poltertype_core::settings::{EnterGuard, TrayIconStyle};
 use poltertype_input::ReplaySpeed;
 
 use super::enums::*;
@@ -67,6 +67,50 @@ impl SettingsApp {
             .collect(),
         );
 
+        let guard = EnterGuard::from_config(&e.enter_guard);
+        let guard_row = button_run(
+            [
+                (EnterGuard::Off, tr("general.enter_guard_off", "Off")),
+                (EnterGuard::Ask, tr("general.enter_guard_ask", "Ask")),
+                (EnterGuard::Fix, tr("general.enter_guard_fix", "Fix")),
+            ]
+            .into_iter()
+            .map(|(choice, label)| {
+                chip(
+                    label,
+                    guard == choice,
+                    Some(Message::EnterGuardChanged(choice)),
+                )
+            })
+            .collect(),
+        );
+        // This window is its own process and has no listener to ask, so
+        // the question goes to the same probe the Suggestions pane uses.
+        let guard_note: Element<'_, Message> = if guard != EnterGuard::Off
+            && !poltertype_input::suggestion_keys_claimable(e.hold_keys)
+        {
+            Text::new(tr(
+                "general.enter_guard_unavailable",
+                "Not available on this system: PolterType cannot keep the Enter key from the \
+                 application here (Wayland, or macOS without [engine].hold_keys), so Enter \
+                 is sent as usual.",
+            ))
+            .size(11)
+            .color(b.warn)
+            .into()
+        } else {
+            Text::new(tr(
+                "general.enter_guard_hint",
+                "When you press Enter and the last word of the line looks like it was \
+                 typed in the wrong layout, the Enter is kept back. Ask shows a tooltip \
+                 with the converted word; Fix converts it at once. Press Enter again to \
+                 send the line as it stands. Shift+Enter and Ctrl+Enter are never held.",
+            ))
+            .size(11)
+            .color(b.muted)
+            .into()
+        };
+
         let mut column = Column::new()
             .spacing(12)
             .push(section_title(b, tr("general.behaviour", "Behaviour")))
@@ -81,6 +125,17 @@ impl SettingsApp {
                 ),
                 conversion,
             ))
+            .push(
+                Column::new()
+                    .spacing(6)
+                    .push(choice_block(
+                        b,
+                        tr("general.enter_guard", "Enter protection"),
+                        "",
+                        guard_row,
+                    ))
+                    .push(guard_note),
+            )
             .push(switch(
                 g.autostart,
                 tr(
@@ -295,8 +350,8 @@ impl SettingsApp {
             .push(switch(
                 u.enabled,
                 tr(
-                    "general.download_new_versions_automatically",
-                    "Download new versions automatically, install on restart",
+                    "general.download_automatically",
+                    "Download new versions and keyboard dictionaries automatically",
                 ),
                 Message::AutoUpdateToggled,
             ));

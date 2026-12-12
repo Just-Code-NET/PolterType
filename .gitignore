@@ -39,3 +39,6 @@ models/
 # --- Wordlist source archives (re-fetched via xtask, not source-of-truth) ---
 data/wordlists/sources/
 
+
+# Downloadable language packs: fetched by `cargo xtask wordlists fetch`, rebuilt by CI.
+/data/wordlists/downloads/

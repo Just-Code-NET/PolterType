@@ -41,6 +41,9 @@ pub enum SwitcherEvent {
         function_keys: bool,
         /// `Down` / `Up` move a highlight and `Enter` accepts it.
         arrows: bool,
+        /// The offer exists because an Enter was kept back from the
+        /// application: the tooltip says so and what Enter does next.
+        enter_held: bool,
     },
     /// The keyboard moved the tooltip's highlight to row `index` of
     /// offer `generation`. The offer's lifetime restarts with it, so

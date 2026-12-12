@@ -231,6 +231,17 @@ pub const SC_ESC: u32 = 0x01;
 /// has no plain SC-1 byte; the listener reports the raw evdev code.)
 pub const SC_INSERT: u32 = 110;
 
+/// SC Set-1 scancodes of the keys that, under Ctrl or Alt, move typing to
+/// another field (see `leaves_text_field`). The pages are evdev's codes.
+pub const SC_TAB: u32 = 0x0F;
+pub const SC_T: u32 = 0x14;
+pub const SC_N: u32 = 0x31;
+pub const SC_W: u32 = 0x11;
+pub const SC_ENTER: u32 = 0x1C;
+pub const SC_KEYPAD_ENTER: u32 = 96;
+pub const SC_PAGE_UP: u32 = 104;
+pub const SC_PAGE_DOWN: u32 = 109;
+
 /// SC Set-1 scancode for the spacebar.
 ///
 /// A layout overlay describes the 46 character keys and nothing else,

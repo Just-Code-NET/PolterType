@@ -228,6 +228,7 @@ fn a_popup_with_nothing_to_anchor_to_lands_wholly_on_one_monitor() {
         function_keys: false,
         arrows: false,
         selected: None,
+        notice: None,
     });
     std::thread::sleep(Duration::from_millis(1500));
 

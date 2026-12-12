@@ -3,7 +3,12 @@
 pub(crate) fn print_help() {
     println!("xtask commands:");
     println!("  help                  Show this list.");
-    println!("  wordlists fetch       Re-download and re-process the embedded dictionaries.");
+    println!(
+        "  packs build|sign|verify   Language packs: compress target/dist/packs, write and sign packs.json."
+    );
+    println!(
+        "  wordlists fetch [stem…]  Re-download and re-process the dictionaries (all, or only these stems)."
+    );
     println!("  hooks install         Wire `.githooks/` into this clone (sets core.hooksPath).");
     println!("  hooks uninstall       Unset core.hooksPath (revert to default `.git/hooks/`).");
     println!("  assets icon-png <out> [--size N]");

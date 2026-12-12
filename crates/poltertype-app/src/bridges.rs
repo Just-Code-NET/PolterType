@@ -400,8 +400,19 @@ pub(crate) fn spawn_config_watcher(
         .spawn(move || {
             debug!(?path, "config watcher thread started");
             let mut last = config_stamp(&path);
+            let packs_stamp = poltertype_core::languages::pack_stamp_path();
+            let mut last_packs = packs_stamp.as_deref().and_then(config_stamp);
             loop {
                 std::thread::sleep(CONFIG_WATCH_INTERVAL);
+                if let Some(stamp) = packs_stamp.as_deref() {
+                    let now_packs = config_stamp(stamp);
+                    if now_packs != last_packs {
+                        last_packs = now_packs;
+                        if proxy.send_event(UserEvent::PacksChanged).is_err() {
+                            break;
+                        }
+                    }
+                }
                 let now = config_stamp(&path);
                 if now == last {
                     continue;

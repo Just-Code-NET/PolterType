@@ -8,7 +8,7 @@ use crate::plugins::consts::STOP_COMMAND;
 use crate::plugins::types::Departed;
 
 use super::commands::{declares_stop, run_command};
-use super::process::{last_line, service_log, spawn};
+use super::process::{last_line, plugin_executable, service_log, spawn};
 use super::state::Supervisor;
 use super::types::Running;
 
@@ -20,7 +20,12 @@ impl Supervisor {
                 continue;
             }
             let log = service_log(&ext.id);
-            match spawn(&ext.exe, &ext.manifest.service_args, &ext.dir, log.as_ref()) {
+            match spawn(
+                &plugin_executable(ext),
+                &ext.manifest.service_args,
+                &ext.dir,
+                log.as_ref(),
+            ) {
                 Ok(child) => {
                     info!(
                         id = %ext.id,

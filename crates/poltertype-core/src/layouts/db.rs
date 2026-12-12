@@ -6,7 +6,7 @@ use std::path::Path;
 use poltertype_types::LayoutId;
 use tracing::{info, warn};
 
-use super::consts::BUNDLED_LAYOUT_STEMS;
+use super::consts::BUNDLED_LANGUAGES;
 use super::enums::LayoutLoadError;
 use super::files::*;
 use super::helpers::{compute_letter_scancodes, peek_layout_id};
@@ -42,9 +42,20 @@ impl LayoutDb {
             }
         };
 
+        // The caller's pack roots, then — in a development tree only — the
+        // `packs/` beside `data/`, so a plain checkout finds the
+        // dictionaries the installers no longer carry.
+        let pack_roots: Vec<std::path::PathBuf> = opts
+            .pack_roots
+            .iter()
+            .cloned()
+            .chain(crate::languages::dev_pack_root(data_dir))
+            .collect();
+
         let mut by_id = HashMap::new();
 
-        for stem in BUNDLED_LAYOUT_STEMS {
+        for language in BUNDLED_LANGUAGES {
+            let stem = language.stem;
             let toml_path = data_dir
                 .join("layout-mappings")
                 .join(format!("{stem}.toml"));
@@ -77,7 +88,17 @@ impl LayoutDb {
                 }
             }
 
-            let dictionary = build_dictionary(data_dir, stem, opts.user_wordlist_dir);
+            // A pack is absent until the user downloads it: not an error,
+            // so no warning — the Languages pane says what is missing.
+            let dictionary = language.dictionary.and_then(|dict| {
+                match crate::languages::dictionary_root(data_dir, &pack_roots, dict) {
+                    Some(root) => build_dictionary(root, dict, opts.user_wordlist_dir),
+                    None => {
+                        info!(layout = %raw_id, dict, "dictionary not installed; layout only");
+                        None
+                    }
+                }
+            });
             match LayoutMapping::from_parts(&body, dictionary) {
                 Ok(layout) => {
                     info!(

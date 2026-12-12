@@ -28,6 +28,7 @@ pub(super) enum SettingsEntry {
     Normal,
     Setup,
     About,
+    Languages,
 }
 
 impl SettingsEntry {
@@ -36,6 +37,7 @@ impl SettingsEntry {
             SettingsEntry::Normal => "--settings",
             SettingsEntry::Setup => "--setup",
             SettingsEntry::About => "--about",
+            SettingsEntry::Languages => "--languages",
         }
     }
 }

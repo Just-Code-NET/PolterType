@@ -1,7 +1,7 @@
 //! IBus engine-name ↔ BCP-47 mapping and CLI invocation.
 
 use super::*;
-use crate::linux::shared::{bcp47_to_xkb, xkb_to_bcp47};
+use crate::linux::shared::{bcp47_to_xkb, xkb_variant_to_bcp47};
 use crate::{LayoutError, LayoutId, LayoutSwitcher};
 use std::process::Command;
 use tracing::{debug, warn};
@@ -11,9 +11,9 @@ pub(crate) fn ibus_engine_to_bcp47(engine: &str) -> Option<String> {
     let rest = engine.strip_prefix("xkb:")?;
     let mut parts = rest.split(':');
     let xkb_short = parts.next()?;
-    let _variant = parts.next();
+    let variant = parts.next().unwrap_or("");
     let _iso639 = parts.next();
-    Some(xkb_to_bcp47(xkb_short)?.to_owned())
+    Some(xkb_variant_to_bcp47(xkb_short, variant)?.to_owned())
 }
 
 pub(crate) fn bcp47_to_ibus_engine(bcp: &str) -> Option<String> {

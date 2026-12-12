@@ -23,28 +23,58 @@ use std::path::{Path, PathBuf};
 use flate2::read::GzDecoder;
 use fst::SetBuilder;
 
-/// (`<layout-id-as-file-stem>`, BCP-47 tag for the build-log
-/// diagnostic). Keep in lock-step with the runtime layout list —
-/// discrepancies surface as missing-layout warnings at startup.
-const LAYOUTS: &[(&str, &str)] = &[
-    ("en_us", "en-US"),
-    ("en_gb", "en-GB"),
-    ("uk_ua", "uk-UA"),
-    ("ru_ru", "ru-RU"),
-    ("de_de", "de-DE"),
-    ("es_es", "es-ES"),
-    ("fr_fr", "fr-FR"),
-    ("pl_pl", "pl-PL"),
-    ("cs_cz", "cs-CZ"),
-    ("el_gr", "el-GR"),
-    ("he_il", "he-IL"),
-    ("tr_tr", "tr-TR"),
-    ("bg_bg", "bg-BG"),
-    ("it_it", "it-IT"),
-    ("pt_pt", "pt-PT"),
-    ("pt_br", "pt-BR"),
-    ("ar", "ar"),
-];
+/// One row of `data/languages.toml` — the fields the build needs.
+struct Language {
+    stem: String,
+    id: String,
+    /// Wordlist stem; differs from `stem` for a regional keyboard that
+    /// shares its language's dictionary (`fr-CA` reads `fr_fr`).
+    dictionary: String,
+    own_dictionary: bool,
+    /// The dictionary is a language pack, kept out of the installers.
+    download: bool,
+    name: String,
+    english: String,
+    region: String,
+}
+
+fn load_catalog(path: &Path) -> Vec<Language> {
+    let text = fs::read_to_string(path).expect("read data/languages.toml");
+    let doc: toml::Table = text.parse().expect("parse data/languages.toml");
+    let rows = doc
+        .get("languages")
+        .and_then(toml::Value::as_array)
+        .expect("`languages` array in data/languages.toml");
+    let field = |row: &toml::Table, key: &str| -> String {
+        row.get(key)
+            .and_then(toml::Value::as_str)
+            .unwrap_or_else(|| panic!("language row misses `{key}`: {row:?}"))
+            .to_owned()
+    };
+    rows.iter()
+        .map(|row| {
+            let row = row.as_table().expect("language row is a table");
+            let stem = field(row, "stem");
+            let dictionary = row
+                .get("dictionary")
+                .and_then(toml::Value::as_str)
+                .map_or_else(|| stem.clone(), str::to_owned);
+            Language {
+                download: row
+                    .get("download")
+                    .and_then(toml::Value::as_bool)
+                    .unwrap_or(false),
+                own_dictionary: dictionary == stem,
+                id: field(row, "id"),
+                name: field(row, "name"),
+                english: field(row, "english"),
+                region: field(row, "region"),
+                stem,
+                dictionary,
+            }
+        })
+        .collect()
+}
 
 fn main() {
     // Runtime env, NOT the `env!` macro: the macro bakes the path into
@@ -76,9 +106,57 @@ fn main() {
     // still triggers a rebuild. It has to be here, not in
     // `prepare_wordlist`, which declares only files that exist.
     println!("cargo:rerun-if-changed={}", src_wordlists.display());
-    for (stem, tag) in LAYOUTS {
-        prepare_wordlist(&src_wordlists, &out_wordlists, stem, tag);
+    let catalog_path = repo_root.join("data").join("languages.toml");
+    println!("cargo:rerun-if-changed={}", catalog_path.display());
+    let languages = load_catalog(&catalog_path);
+    let mut has_dictionary: Vec<(String, bool)> = Vec::new();
+    // Language packs are built from the gitignored `downloads/` tree into
+    // `dist/packs/`, beside `dist/data/`, so that `cp -R data` in the
+    // installers cannot pick them up. CI zips and publishes them.
+    let src_downloads = src_wordlists.join("downloads");
+    let out_packs = out_root
+        .parent()
+        .expect("dist dir above data")
+        .join("packs")
+        .join("wordlists");
+    fs::create_dir_all(&out_packs).expect("mkdir target/dist/packs/wordlists");
+    println!("cargo:rerun-if-changed={}", src_downloads.display());
+    for lang in languages.iter().filter(|l| l.own_dictionary) {
+        let out = if lang.download {
+            &out_packs
+        } else {
+            &out_wordlists
+        };
+        // The bulk list of a pack comes from `downloads/` when CI or
+        // `cargo xtask wordlists fetch` put one there, and otherwise from
+        // the copy still committed beside the curated files — so a plain
+        // checkout builds the same dictionaries it always did. The curated
+        // `-extras`, `-stop` and `-weak` files are always the committed ones.
+        let bulk = if lang.download && src_downloads.join(format!("{}.txt.gz", lang.stem)).exists()
+        {
+            &src_downloads
+        } else {
+            &src_wordlists
+        };
+        let built = prepare_wordlist(bulk, &src_wordlists, out, &lang.stem, &lang.id);
+        has_dictionary.push((lang.stem.clone(), built));
     }
+    let without: Vec<&str> = has_dictionary
+        .iter()
+        .filter(|(_, built)| !built)
+        .map(|(stem, _)| stem.as_str())
+        .collect();
+    if !without.is_empty() {
+        println!(
+            "cargo:warning={} languages have no dictionary in this build: {}. \
+             `cargo xtask wordlists fetch` populates the ones that have a source.",
+            without.len(),
+            without.join(", ")
+        );
+    }
+    write_bundled_languages(&languages, &has_dictionary);
+    write_language_manifest(&out_root, &languages, &has_dictionary);
+    fs::copy(&catalog_path, out_root.join("languages.toml")).expect("copy languages.toml");
 
     // ─── UI translations: copy catalogs ────────────────────────────
     // Whole-directory copy rather than a list: catalogs are pure data
@@ -107,7 +185,8 @@ fn main() {
     }
 
     // ─── Layout mappings: copy TOMLs ───────────────────────────────
-    for (stem, _) in LAYOUTS {
+    for lang in &languages {
+        let stem = &lang.stem;
         let src = src_mappings.join(format!("{stem}.toml"));
         let dst = out_mappings.join(format!("{stem}.toml"));
         println!("cargo:rerun-if-changed={}", src.display());
@@ -142,9 +221,15 @@ fn workspace_target_dir() -> PathBuf {
 /// Build `<stem>.fst` from `<stem>.txt.gz` + `<stem>-extras.txt` and
 /// copy `<stem>-stop.txt` as-is. Empty / absent inputs yield an empty
 /// FST and no stop-word file — both states are graceful at runtime.
-fn prepare_wordlist(src_dir: &Path, out_dir: &Path, stem: &str, tag: &str) {
-    let txt_gz = src_dir.join(format!("{stem}.txt.gz"));
-    let txt = src_dir.join(format!("{stem}.txt"));
+fn prepare_wordlist(
+    bulk_dir: &Path,
+    src_dir: &Path,
+    out_dir: &Path,
+    stem: &str,
+    tag: &str,
+) -> bool {
+    let txt_gz = bulk_dir.join(format!("{stem}.txt.gz"));
+    let txt = bulk_dir.join(format!("{stem}.txt"));
     let extras = src_dir.join(format!("{stem}-extras.txt"));
     let stop = src_dir.join(format!("{stem}-stop.txt"));
     let weak = src_dir.join(format!("{stem}-weak.txt"));
@@ -188,6 +273,16 @@ fn prepare_wordlist(src_dir: &Path, out_dir: &Path, stem: &str, tag: &str) {
     words.extend(extras_words);
     words.sort();
     words.dedup();
+
+    // No source at all: ship no FST rather than an empty one. An empty
+    // set would load as a dictionary that knows no word, and the
+    // detector would read every token as foreign.
+    if words.is_empty() {
+        for suffix in [".fst", "-surface.fst", "-stop.txt", "-weak.txt"] {
+            let _ = fs::remove_file(out_dir.join(format!("{stem}{suffix}")));
+        }
+        return false;
+    }
 
     let fst_path = out_dir.join(format!("{stem}.fst"));
     let writer = BufWriter::new(File::create(&fst_path).expect("create FST output"));
@@ -271,18 +366,12 @@ fn prepare_wordlist(src_dir: &Path, out_dir: &Path, stem: &str, tag: &str) {
         }
     };
 
-    if words.is_empty() {
-        println!(
-            "cargo:warning=wordlist {tag}: empty FST (run `cargo xtask wordlists fetch` to populate; \
-             plausibility-only detection used until then). {stop_count} short stop-words present."
-        );
-    } else {
-        println!(
-            "cargo:warning=wordlist {tag}: {} entries (FST, +{extras_count} extras) + {} surface forms + {stop_count} short stop-words + {weak_count} weak entries",
-            words.len(),
-            surface_words.len()
-        );
-    }
+    println!(
+        "cargo:warning=wordlist {tag}: {} entries (FST, +{extras_count} extras) + {} surface forms + {stop_count} short stop-words + {weak_count} weak entries",
+        words.len(),
+        surface_words.len()
+    );
+    true
 }
 
 /// Write the dist `<stem>-stop.txt`: the source stop file verbatim —
@@ -465,4 +554,82 @@ fn surface_lower(s: &str) -> String {
         }
     }
     out
+}
+
+/// Is `stem`'s dictionary one the app fetches rather than ships?
+fn downloadable(languages: &[Language], stem: &str) -> bool {
+    languages.iter().any(|l| l.stem == stem && l.download)
+}
+
+/// `$OUT_DIR/bundled_languages.rs`: the `(stem, dictionary)` pairs the
+/// runtime loader walks, in catalog order. A language whose dictionary
+/// is missing from this build carries `None`, so the loader does not
+/// log a missing-FST warning per start for a file that never existed.
+fn write_bundled_languages(languages: &[Language], has_dictionary: &[(String, bool)]) {
+    let built = |stem: &str| has_dictionary.iter().any(|(s, ok)| s == stem && *ok);
+    let known =
+        |lang: &Language| built(&lang.dictionary) || downloadable(languages, &lang.dictionary);
+    let mut out = String::from("pub const BUNDLED_LANGUAGES: &[BundledLanguage] = &[\n");
+    for lang in languages {
+        let dictionary = if known(lang) {
+            format!("Some({:?})", lang.dictionary)
+        } else {
+            "None".to_owned()
+        };
+        out.push_str(&format!(
+            "    BundledLanguage {{ stem: {:?}, dictionary: {dictionary} }},\n",
+            lang.stem
+        ));
+    }
+    out.push_str("];\n");
+    let path = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR not set"))
+        .join("bundled_languages.rs");
+    fs::write(path, out).expect("write bundled_languages.rs");
+}
+
+/// A JSON string literal. Not `{:?}`: Rust's Debug form writes
+/// `\u{438}` for non-ASCII, which is not JSON, and the catalog is full
+/// of native names.
+fn json_str(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// `<data>/languages.json`: what the installer scripts read. Plain
+/// JSON because PowerShell and shell parse it without a TOML library.
+/// `dictionary` is true only for a language whose words really are in
+/// this build, so an installer never offers a pack that is empty.
+fn write_language_manifest(
+    out_root: &Path,
+    languages: &[Language],
+    has_dictionary: &[(String, bool)],
+) {
+    let built = |stem: &str| has_dictionary.iter().any(|(s, ok)| s == stem && *ok);
+    let mut out = String::from("[\n");
+    for (i, lang) in languages.iter().enumerate() {
+        out.push_str(&format!(
+            "  {{\"stem\": {}, \"id\": {}, \"name\": {}, \"english\": {}, \"region\": {}, \"dictionary\": {}, \"download\": {}, \"dictionary_stem\": {} }}{}\n",
+            json_str(&lang.stem),
+            json_str(&lang.id),
+            json_str(&lang.name),
+            json_str(&lang.english),
+            json_str(&lang.region),
+            built(&lang.dictionary) && !downloadable(languages, &lang.dictionary),
+            downloadable(languages, &lang.dictionary),
+            json_str(&lang.dictionary),
+            if i + 1 == languages.len() { "" } else { "," }
+        ));
+    }
+    out.push_str("]\n");
+    fs::write(out_root.join("languages.json"), out).expect("write languages.json");
 }

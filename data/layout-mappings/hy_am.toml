@@ -1,0 +1,69 @@
+# Layout mapping: Հայերեն (Armenian).
+#
+# Generated from xkb `am` (scripts/gen-layout-from-xkb.py) and keyed by
+# Win SC Set-1 scancode. Only the plain and shift levels are tracked; AltGr
+# characters are deliberately absent. Where a key is not listed it produces
+# nothing at those levels. If your keyboard differs, copy this file to
+# <config-dir>/poltertype/layouts/ and edit — a user TOML with the same id
+# wins over the bundled one.
+
+id     = "hy-AM"
+name   = "Հայերեն"
+script = "Armenian"
+
+[keys]
+# Number row
+0x02 = { plain = "ֆ", shift = "Ֆ" }
+0x03 = { plain = "ձ", shift = "Ձ" }
+0x04 = { plain = "֊", shift = "—" }
+0x05 = { plain = ",", shift = "$" }
+0x06 = { plain = "։", shift = "…" }
+0x07 = { plain = "՞", shift = "%" }
+0x08 = { plain = "․", shift = "և" }
+0x09 = { plain = "՛", shift = "՚" }
+0x0A = { plain = ")", shift = "(" }
+0x0B = { plain = "օ", shift = "Օ" }
+0x0C = { plain = "է", shift = "Է" }
+0x0D = { plain = "ղ", shift = "Ղ" }
+# Top letter row
+0x10 = { plain = "ճ", shift = "Ճ" }
+0x11 = { plain = "փ", shift = "Փ" }
+0x12 = { plain = "բ", shift = "Բ" }
+0x13 = { plain = "ս", shift = "Ս" }
+0x14 = { plain = "մ", shift = "Մ" }
+0x15 = { plain = "ո", shift = "Ո" }
+0x16 = { plain = "ւ", shift = "Ւ" }
+0x17 = { plain = "կ", shift = "Կ" }
+0x18 = { plain = "ը", shift = "Ը" }
+0x19 = { plain = "թ", shift = "Թ" }
+0x1A = { plain = "ծ", shift = "Ծ" }
+0x1B = { plain = "ց", shift = "Ց" }
+# Home row
+0x1E = { plain = "ջ", shift = "Ջ" }
+0x1F = { plain = "վ", shift = "Վ" }
+0x20 = { plain = "գ", shift = "Գ" }
+0x21 = { plain = "ե", shift = "Ե" }
+0x22 = { plain = "ա", shift = "Ա" }
+0x23 = { plain = "ն", shift = "Ն" }
+0x24 = { plain = "ի", shift = "Ի" }
+0x25 = { plain = "տ", shift = "Տ" }
+0x26 = { plain = "հ", shift = "Հ" }
+0x27 = { plain = "պ", shift = "Պ" }
+0x28 = { plain = "ր", shift = "Ր" }
+# Left of 1 (backtick position)
+0x29 = { plain = "՝", shift = "՜" }
+# Key above Enter
+0x2B = { plain = "»", shift = "«" }
+# Bottom row
+0x2C = { plain = "ժ", shift = "Ժ" }
+0x2D = { plain = "դ", shift = "Դ" }
+0x2E = { plain = "չ", shift = "Չ" }
+0x2F = { plain = "յ", shift = "Յ" }
+0x30 = { plain = "զ", shift = "Զ" }
+0x31 = { plain = "լ", shift = "Լ" }
+0x32 = { plain = "ք", shift = "Ք" }
+0x33 = { plain = "խ", shift = "Խ" }
+0x34 = { plain = "շ", shift = "Շ" }
+0x35 = { plain = "ռ", shift = "Ռ" }
+# Extra key of the 105-key board, left of Z
+0x56 = { plain = "?", shift = "֊" }

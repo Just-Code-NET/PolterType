@@ -42,7 +42,7 @@ script = "Latin"          # Latin / Cyrillic / Greek / Armenian / Hebrew / Arabi
 ### Which scancodes matter
 
 Cover at least the alphanumeric block plus the punctuation that
-serves as a word boundary in your language. The seventeen bundled files
+serves as a word boundary in your language. The bundled files
 in `data/layout-mappings/` are good copy-paste templates — they all
 list the same 46 scancodes (number row, three letter rows, and the
 key left of `Z`), plus `0x56` where a layout puts a letter on the
@@ -161,40 +161,42 @@ config directory:
    means the `.aff` is combinatorial rather than inflectional and
    wants `ExpandMode::StemsOnly` — Hebrew is the worked example, see
    `data/wordlists/CREDITS.md`.
-3. Add the stem to `crates/poltertype-core/build.rs::LAYOUTS`, which
-   is what copies the data into the dist tree:
+3. **Add one row to `data/languages.toml`** — the language catalog,
+   the only list of languages. `build.rs` reads it to copy the data
+   into the dist tree and to generate the list the runtime scans;
+   the Windows installer reads it for its language page; `xtask`
+   checks it against `HUNSPELL_SOURCES`. A row is one line:
 
-   ```rust
-   const LAYOUTS: &[(&str, &str)] = &[
-       ("en_us", "en-US"),
-       // ...
-       ("pl_pl", "pl-PL"),
-   ];
+   ```toml
+   { stem = "pl_pl", id = "pl-PL", name = "Polski", english = "Polish",
+     region = "europe", script = "Latin", xkb = "pl", download = true },
    ```
 
-4. Add the same stem to
-   `crates/poltertype-core/src/layouts/consts.rs::BUNDLED_LAYOUT_STEMS`,
-   which is the list the runtime actually scans for:
-
-   ```rust
-   pub const BUNDLED_LAYOUT_STEMS: &[&str] =
-       &["en_us", "uk_ua", "ru_ru", /* … */ "pt_br"];
-   ```
+   `region` groups the language in Settings, `xkb` is the layout the TOML
+   came from, and `download = true` makes the dictionary a downloadable pack
+   (every language but English).
+   A regional keyboard of a language that already has a dictionary
+   (`fr-CA`) adds `dictionary = "fr_fr"` and shares those words, so
+   it costs a few KB instead of another FST. A test fails if the
+   `id` here and the `id` in the TOML disagree.
 
    Nothing is baked into the binary — the TOML is read from
-   `<data_dir>/layout-mappings/` at run time. The stem is all the
-   runtime needs.
+   `<data_dir>/layout-mappings/` at run time.
 
-5. **Add the four files to `installers/wix/main.wxs`.** The MSI is
-   the one installer that enumerates every data file by hand
-   (`<File Id="MapPlPl" …>` and friends); the AppImage and the macOS
-   bundle `cp -R` the whole tree and need nothing. Four entries per
-   language — the layout TOML, `<stem>.fst`, `<stem>-stop.txt`,
-   `<stem>-surface.fst` — and WiX **errors on a `Source=` that
-   doesn't exist**, so only list files the build actually produces
-   (that is why only `uk_ua` has a `-weak.txt` entry). Skip this step
-   and the language works everywhere except Windows, where it
-   silently isn't installed.
+   To start a layout from the system's xkb data instead of by hand:
+   `python3 -I scripts/gen-layout-from-xkb.py <stem>`.
+
+4. **The installers need nothing by hand.** Every installer carries all
+   layouts and the English dictionary; a new language's dictionary is a
+   language pack. Give its row `download = true`, add a source to
+   `xtask/src/consts.rs` (`HUNSPELL_SOURCES`, or `FREQUENCY_SOURCES` when no
+   Hunspell dictionary exists) and CI builds and publishes the pack
+   (`docs/LANGUAGE_PACKS.md`). The MSI's file list is generated from the
+   catalog (`installers/wix/gen_languages.py`).
+
+5. Languages that have no catalog row for a dictionary are legal:
+   the layout ships, detection falls back to plausibility only, and
+   the build prints one line naming them.
 
 6. Register the layout id with the OS switchers in
    `poltertype-layout`, or the app can name your language but never
@@ -207,8 +209,8 @@ config directory:
      targets a keyboard the user doesn't have). The key table itself is
      read from the OS, as on Windows.
    * Windows resolves BCP-47 from the HKL, so an `xx-YY` id needs
-     nothing. An id with no region, like `ar`, needs a line in
-     `language_of_locale`: Windows always names a country.
+     nothing. An id with no region, like `ar`, or one Windows spells
+     with a script (`sr-Cyrl-RS`), needs a line in `language_of_locale`.
 
 7. Optional but recommended: extend `derive_vowels` with the
    language's vowel set (especially if it uses accented vowels —

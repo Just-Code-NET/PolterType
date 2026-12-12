@@ -41,6 +41,12 @@ pub(crate) fn spawn_about_ui(deps: SettingsCloseDeps) {
     spawn_settings_ui_on(deps, SettingsEntry::About)
 }
 
+/// Same, but opening on the Languages pane — where a keyboard that has no
+/// dictionary yet is offered one.
+pub(crate) fn spawn_languages_ui(deps: SettingsCloseDeps) {
+    spawn_settings_ui_on(deps, SettingsEntry::Languages)
+}
+
 /// Whether a Settings child is running right now.
 ///
 /// The window is a subprocess and the tray had no memory of it, so

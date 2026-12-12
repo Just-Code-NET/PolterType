@@ -32,6 +32,7 @@ pub(crate) fn show_suggestion_popup(
         accept_modifiers,
         function_keys,
         arrows,
+        enter_held,
     } = offer;
     // `caret_anchor = false` means the window every time. On Linux the
     // tracker was already built without a caret source; elsewhere the
@@ -77,6 +78,13 @@ pub(crate) fn show_suggestion_popup(
         function_keys,
         arrows,
         selected: None,
+        notice: enter_held.then(|| {
+            poltertype_core::i18n::tr(
+                "popup.enter_held",
+                "Enter held \u{2014} press again to send",
+            )
+            .to_owned()
+        }),
     };
     popup.show(model.clone());
     model

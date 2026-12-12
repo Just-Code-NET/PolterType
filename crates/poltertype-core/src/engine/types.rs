@@ -332,6 +332,10 @@ pub struct PendingSuggestion {
     pub arrows: bool,
     /// The row the arrows have highlighted, if any yet.
     pub highlight: Option<usize>,
+    /// Raised by the Enter guard for a word still being typed: no
+    /// separator follows it, and any key typed after dismisses the
+    /// offer instead of extending a trail.
+    pub in_progress: bool,
     /// Set by a pointer press while the buffer still agreed with the
     /// trail: a click *on the tooltip* abandons the buffer without
     /// moving the caret, and its `Accepted` event arrives a beat later.
@@ -452,4 +456,29 @@ impl Drop for HeldKeys<'_> {
     fn drop(&mut self) {
         self.release();
     }
+}
+
+/// The word the Enter guard is holding an Enter for. No `Debug`: it
+/// carries typed text.
+#[derive(Clone)]
+pub struct GuardedWord {
+    pub keys: Vec<WordKey>,
+    pub rendered: String,
+    /// The layout the word was typed in.
+    pub layout: LayoutId,
+    /// The layout the detectors say it was meant for.
+    pub target: LayoutId,
+    /// The word as it reads in `target`.
+    pub corrected: String,
+}
+
+/// What the Enter guard knows between keystrokes.
+#[derive(Default)]
+pub struct EnterGuardState {
+    /// Set while the in-progress word looks wrong and the Enter is
+    /// claimed for it.
+    pub armed: Option<GuardedWord>,
+    /// The word an Enter was already held for, as scancodes: its next
+    /// Enter goes through, until the word changes.
+    pub spent: Option<Vec<(u32, bool)>>,
 }

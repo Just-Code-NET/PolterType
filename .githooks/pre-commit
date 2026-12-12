@@ -59,18 +59,18 @@ fi
 # then failed on all three CI platforms, because the HTTP module is
 # dead code when `remote` is off. Whichever set you run, run the other
 # one too — the cheap one first, since it is the one CI mirrors.
-echo "poltertype pre-commit: cargo clippy --workspace --all-targets -- -D warnings  (CI's set)"
+echo "poltertype pre-commit: cargo clippy --workspace --all-targets --locked -- -D warnings  (CI's set)"
 if ! CARGO_TARGET_DIR=target/lint \
-     cargo clippy --workspace --all-targets -- -D warnings; then
+     cargo clippy --workspace --all-targets --locked -- -D warnings; then
     echo
     echo "poltertype pre-commit: clippy found problems in the DEFAULT feature set."
     echo "This is exactly what CI runs. Fix, or commit with --no-verify."
     exit 1
 fi
 
-echo "poltertype pre-commit: cargo clippy --workspace --all-targets --all-features -- -D warnings"
+echo "poltertype pre-commit: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings"
 if ! CARGO_TARGET_DIR=target/lint-all \
-     cargo clippy --workspace --all-targets --all-features -- -D warnings; then
+     cargo clippy --workspace --all-targets --all-features --locked -- -D warnings; then
     echo
     echo "poltertype pre-commit: clippy found problems."
     echo "Fix the warnings above, then re-stage and re-commit."

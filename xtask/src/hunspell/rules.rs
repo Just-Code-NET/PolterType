@@ -6,7 +6,11 @@ use super::*;
 /// halves. The `/`-suffix syntax (`"ed/Y"`, `"ing/MX"`) means "after
 /// adding `ed`, also recursively apply the rules tagged `Y`" — chunked
 /// according to the parent `.aff`'s flag mode.
-pub(crate) fn parse_add(part: &str, flag_type: FlagType) -> (String, Vec<String>) {
+pub(crate) fn parse_add(
+    part: &str,
+    flag_type: FlagType,
+    aliases: &[String],
+) -> (String, Vec<String>) {
     let (add_raw, cont_raw) = match part.split_once('/') {
         Some((a, c)) => (a, c),
         None => (part, ""),
@@ -16,7 +20,26 @@ pub(crate) fn parse_add(part: &str, flag_type: FlagType) -> (String, Vec<String>
     } else {
         add_raw.to_string()
     };
-    (add, split_flags(cont_raw, flag_type))
+    (
+        add,
+        split_flags(&resolve_alias(aliases, cont_raw), flag_type),
+    )
+}
+
+/// With an `AF` table, a flag field that is just a number names an entry
+/// of it; anything else (and any dictionary without the table) is returned
+/// as written.
+pub(crate) fn resolve_alias(aliases: &[String], raw: &str) -> String {
+    let raw = raw.trim();
+    if aliases.is_empty() || raw.is_empty() || !raw.bytes().all(|b| b.is_ascii_digit()) {
+        return raw.to_owned();
+    }
+    raw.parse::<usize>()
+        .ok()
+        .and_then(|n| n.checked_sub(1))
+        .and_then(|i| aliases.get(i))
+        .cloned()
+        .unwrap_or_else(|| raw.to_owned())
 }
 
 /// Chunk a flag string into individual flags according to the `.aff`'s
