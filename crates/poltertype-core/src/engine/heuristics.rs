@@ -5,11 +5,14 @@ use std::time::Instant;
 
 use poltertype_input::{KeyDirection, KeyEvent};
 use poltertype_layout::LayoutId;
-use poltertype_types::SC_POINTER_BUTTON;
+use poltertype_types::{Modifiers, SC_POINTER_BUTTON};
 
 use crate::layouts::LayoutDb;
 
-use super::consts::{MOD_DOUBLE_TAP_GAP, MOD_TAP_MAX, SC_A, SC_ESC, SC_INSERT, SC_V};
+use super::consts::{
+    MOD_DOUBLE_TAP_GAP, MOD_TAP_MAX, SC_A, SC_ENTER, SC_ESC, SC_INSERT, SC_KEYPAD_ENTER, SC_N,
+    SC_PAGE_DOWN, SC_PAGE_UP, SC_T, SC_TAB, SC_V, SC_W,
+};
 use super::enums::{Binding, ModRole};
 use super::types::{BindingState, Chord, ModChord, ModSet, ModTapState};
 
@@ -167,6 +170,25 @@ pub fn is_submission_scancode(sc: u32) -> bool {
 /// erase everything the user had just selected (issue #65).
 pub fn moves_caret_or_selection(sc: u32) -> bool {
     matches!(sc, SC_ESC | SC_A | 0x3B..=0x53 | 0x66..=0x6F) || sc == SC_POINTER_BUTTON
+}
+
+/// Shortcuts after which typing goes on somewhere else: anything held
+/// with Super (the desktop's own), window and tab switching, opening or
+/// closing a tab or window, and `Ctrl+Enter`, which sends.
+pub fn leaves_text_field(sc: u32, modifiers: Modifiers) -> bool {
+    if modifiers.meta {
+        return true;
+    }
+    let tab_switch = sc == SC_TAB && (modifiers.alt || modifiers.control);
+    // Not with Alt: Windows reports AltGr as Ctrl+Alt, and AltGr+N is a
+    // letter in the middle of a word.
+    let new_field = modifiers.control
+        && !modifiers.alt
+        && matches!(
+            sc,
+            SC_T | SC_N | SC_W | SC_ENTER | SC_KEYPAD_ENTER | SC_PAGE_UP | SC_PAGE_DOWN
+        );
+    tab_switch || new_field
 }
 
 /// Bare modifier keys: left/right Ctrl, Shift, Alt, Meta and Caps Lock.

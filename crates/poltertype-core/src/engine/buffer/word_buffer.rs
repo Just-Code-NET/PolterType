@@ -1,12 +1,16 @@
 //! `WordBuffer` — the scancode-level word accumulator.
 
+use std::time::Instant;
+
 use super::*;
 use poltertype_input::{KeyDirection, KeyEvent};
-use poltertype_types::WordKey;
+use poltertype_types::{SC_POINTER_BUTTON, WordKey};
 
 #[derive(Debug)]
 pub struct WordBuffer {
     keys: Vec<WordKey>,
+    /// When the last letter arrived; listeners stamp no usable time.
+    last_key_at: Option<Instant>,
     /// Keys of the most recently completed word — still on screen
     /// immediately left of `boundary_run`. Cleared whenever the
     /// screen can no longer be assumed to contain them.
@@ -58,6 +62,7 @@ impl Default for WordBuffer {
     fn default() -> Self {
         Self {
             keys: Vec::new(),
+            last_key_at: None,
             prev_word: Vec::new(),
             boundary_run: Vec::new(),
             lead: None,
@@ -181,6 +186,17 @@ impl WordBuffer {
         self.prev_lead = None;
     }
 
+    /// The user has gone to another text field — a click, a window or
+    /// tab shortcut, a send. Unlike [`Self::abandon`], what was left
+    /// unfinished is behind them: the next word is watched from its
+    /// first key and nothing may hold it back.
+    pub fn leave(&mut self) {
+        self.abandon();
+        self.poisoned = false;
+        self.remainder_at_caret = false;
+        self.mark_context_unclean();
+    }
+
     /// A whole word or line was deleted to the *left* of the caret
     /// (`Ctrl`/`Alt`/`Cmd`+Backspace).
     ///
@@ -192,10 +208,7 @@ impl WordBuffer {
     /// word typed after a line was cleared, until the next space
     /// (issue #44).
     pub fn delete_word_left(&mut self) {
-        self.abandon();
-        self.poisoned = false;
-        self.remainder_at_caret = false;
-        self.mark_context_unclean();
+        self.leave();
     }
 
     /// The caret may now be anywhere — including mid-word in text the
@@ -242,6 +255,7 @@ impl WordBuffer {
                         self.prev_word.clear();
                     }
                 }
+                self.last_key_at = Some(Instant::now());
                 self.keys.push(WordKey {
                     scancode: ev.scancode,
                     shift: ev.modifiers.shift,
@@ -355,8 +369,20 @@ impl WordBuffer {
                 WordBoundary::Abandoned
             }
             KeyKind::Discard => WordBoundary::InProgress,
+            // A click right on the heels of a letter may have landed
+            // inside the word being typed; one that comes later is
+            // the user going somewhere else.
+            KeyKind::EndAndDiscard
+                if ev.scancode == SC_POINTER_BUTTON
+                    && self
+                        .last_key_at
+                        .is_none_or(|at| at.elapsed() >= CLICK_WHILE_TYPING) =>
+            {
+                self.leave();
+                WordBoundary::Abandoned
+            }
             KeyKind::EndAndDiscard => {
-                // Click / nav / Esc — the caret genuinely moved, and
+                // Nav / Esc — the caret genuinely moved, and
                 // may now sit mid-word in text we never observed.
                 self.abandon();
                 // Away from the remainder `abandon` just left behind,

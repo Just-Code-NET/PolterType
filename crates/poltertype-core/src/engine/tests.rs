@@ -2136,6 +2136,67 @@ mod engine_integration_tests {
         );
     }
 
+    /// Whatever was left unfinished in the window being left behind, the
+    /// first word typed in the next one is watched from its first key and
+    /// has to be decided like any other.
+    fn corrected_after_leaving(leave: impl Fn(&Harness)) -> Vec<usize> {
+        let h = Harness::start(60_000);
+        type_word(&h, &GHBDSN[..2]);
+        leave(&h);
+        type_word(&h, &GHBDSN);
+        h.tap(SPACE);
+        h.settle();
+        erase_counts(&h)
+    }
+
+    #[test]
+    fn a_click_into_another_field_does_not_cost_the_next_word() {
+        let erased = corrected_after_leaving(|h| {
+            h.settle();
+            std::thread::sleep(Duration::from_millis(1100));
+            h.tap(poltertype_types::SC_POINTER_BUTTON);
+        });
+        assert_eq!(erased, vec![GHBDSN.len() + 1]);
+    }
+
+    #[test]
+    fn a_window_or_tab_shortcut_does_not_cost_the_next_word() {
+        let held = |control: bool, alt: bool, meta: bool| poltertype_types::Modifiers {
+            control,
+            alt,
+            meta,
+            ..poltertype_types::Modifiers::NONE
+        };
+        for (sc, mods, what) in [
+            (0x1C, held(false, false, true), "Super+Enter"),
+            (0x0F, held(false, true, false), "Alt+Tab"),
+            (0x0F, held(true, false, false), "Ctrl+Tab"),
+            (0x14, held(true, false, false), "Ctrl+T"),
+            (0x31, held(true, false, false), "Ctrl+N"),
+            (0x1C, held(true, false, false), "Ctrl+Enter"),
+        ] {
+            let erased = corrected_after_leaving(|h| {
+                h.key_mods(sc, KeyDirection::Press, mods);
+                h.key_mods(sc, KeyDirection::Release, mods);
+            });
+            assert_eq!(erased, vec![GHBDSN.len() + 1], "{what}");
+        }
+    }
+
+    /// The poison of an idle gap has nothing left to protect once the
+    /// pointer has gone elsewhere.
+    #[test]
+    fn a_click_after_an_abandoned_word_clears_it() {
+        let h = Harness::start(50);
+        type_word(&h, &GHBDSN[..2]);
+        std::thread::sleep(Duration::from_millis(1100));
+        h.tap(poltertype_types::SC_POINTER_BUTTON);
+        type_word(&h, &GHBDSN);
+        h.tap(SPACE);
+        h.settle();
+        assert_eq!(erase_counts(&h), vec![GHBDSN.len() + 1]);
+    }
+
     /// Issue #56: after a manual switch, clicking away and back left
     /// the hotkey dead for the next word.
     ///
