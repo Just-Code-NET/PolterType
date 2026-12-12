@@ -19,8 +19,9 @@ Description: |-
   you reaching for the mouse.
 
   It runs entirely on your machine. Typed text is never logged and never
-  leaves the computer; the only network request the app makes is the
-  update check, which sends nothing about you and can be switched off.
+  leaves the computer; the app only downloads updates and language
+  dictionaries from its GitHub releases, sending nothing about you, and
+  one setting stops everything it downloads by itself.
 
   Note: the installer is not code-signed yet, so SmartScreen may warn on
   first run.
