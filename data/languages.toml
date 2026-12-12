@@ -1,0 +1,96 @@
+# The language catalog — the one list every consumer reads.
+#
+# A language is a keyboard layout (`layout-mappings/<stem>.toml`) plus,
+# where one exists, a dictionary (`wordlists/<dictionary>.txt.gz`).
+# `build.rs` (which layouts ship and which dictionaries are downloadable
+# packs), the Settings Languages pane, the MSI file list, `cargo xtask
+# wordlists fetch` and the tests all read this file, so a new language is
+# one row here plus its layout TOML — see docs/ADDING_A_LANGUAGE.md.
+#
+#   stem        file stem of the layout TOML; also the default wordlist stem
+#   id          canonical BCP-47-ish id; must equal `id` inside the TOML and
+#               what every OS backend reports
+#   name        the language in its own words
+#   english     the language in English (sort key, searches)
+#   region      europe | americas | africa | asia — Settings grouping
+#   script      Latin | Cyrillic | Greek | Armenian | Hebrew | Arabic | Other
+#   xkb         `layout` or `layout(variant)` the TOML was generated from
+#   download    true: the dictionary is NOT in the installers; the app fetches
+#               it from the GitHub release when the user agrees (a language
+#               pack, see docs/LANGUAGE_PACKS.md). Only English ships inside
+#               every installer; the same rule on every platform.
+#   dictionary  wordlist stem to use when it is not `stem` (a regional
+#               keyboard of a language that already has a dictionary)
+
+languages = [
+  # ── Europe ────────────────────────────────────────────────────────────
+  { stem = "uk_ua", id = "uk-UA", name = "Українська", english = "Ukrainian", region = "europe", script = "Cyrillic", xkb = "ua", download = true },
+  { stem = "ru_ru", id = "ru-RU", name = "Русский", english = "Russian", region = "europe", script = "Cyrillic", xkb = "ru", download = true },
+  { stem = "en_gb", id = "en-GB", name = "English (UK)", english = "English (UK)", region = "europe", script = "Latin", xkb = "gb" },
+  { stem = "de_de", id = "de-DE", name = "Deutsch", english = "German", region = "europe", script = "Latin", xkb = "de", download = true },
+  { stem = "fr_fr", id = "fr-FR", name = "Français", english = "French", region = "europe", script = "Latin", xkb = "fr", download = true },
+  { stem = "es_es", id = "es-ES", name = "Español (España)", english = "Spanish (Spain)", region = "europe", script = "Latin", xkb = "es", download = true },
+  { stem = "it_it", id = "it-IT", name = "Italiano", english = "Italian", region = "europe", script = "Latin", xkb = "it", download = true },
+  { stem = "pt_pt", id = "pt-PT", name = "Português (Portugal)", english = "Portuguese (Portugal)", region = "europe", script = "Latin", xkb = "pt", download = true },
+  { stem = "pl_pl", id = "pl-PL", name = "Polski", english = "Polish", region = "europe", script = "Latin", xkb = "pl", download = true },
+  { stem = "cs_cz", id = "cs-CZ", name = "Čeština", english = "Czech", region = "europe", script = "Latin", xkb = "cz", download = true },
+  { stem = "bg_bg", id = "bg-BG", name = "Български", english = "Bulgarian", region = "europe", script = "Cyrillic", xkb = "bg", download = true },
+  { stem = "el_gr", id = "el-GR", name = "Ελληνικά", english = "Greek", region = "europe", script = "Greek", xkb = "gr", download = true },
+  { stem = "tr_tr", id = "tr-TR", name = "Türkçe", english = "Turkish", region = "europe", script = "Latin", xkb = "tr", download = true },
+  { stem = "nl_nl", id = "nl-NL", name = "Nederlands", english = "Dutch", region = "europe", script = "Latin", xkb = "nl", download = true },
+  { stem = "nl_be", id = "nl-BE", name = "Nederlands (België)", english = "Dutch (Belgium)", region = "europe", script = "Latin", xkb = "be", dictionary = "nl_nl" },
+  { stem = "sv_se", id = "sv-SE", name = "Svenska", english = "Swedish", region = "europe", script = "Latin", xkb = "se", download = true },
+  { stem = "da_dk", id = "da-DK", name = "Dansk", english = "Danish", region = "europe", script = "Latin", xkb = "dk", download = true },
+  { stem = "nb_no", id = "nb-NO", name = "Norsk bokmål", english = "Norwegian", region = "europe", script = "Latin", xkb = "no", download = true },
+  { stem = "fi_fi", id = "fi-FI", name = "Suomi", english = "Finnish", region = "europe", script = "Latin", xkb = "fi", download = true },
+  { stem = "is_is", id = "is-IS", name = "Íslenska", english = "Icelandic", region = "europe", script = "Latin", xkb = "is", download = true },
+  { stem = "ro_ro", id = "ro-RO", name = "Română", english = "Romanian", region = "europe", script = "Latin", xkb = "ro", download = true },
+  { stem = "hu_hu", id = "hu-HU", name = "Magyar", english = "Hungarian", region = "europe", script = "Latin", xkb = "hu", download = true },
+  { stem = "sk_sk", id = "sk-SK", name = "Slovenčina", english = "Slovak", region = "europe", script = "Latin", xkb = "sk", download = true },
+  { stem = "sl_si", id = "sl-SI", name = "Slovenščina", english = "Slovenian", region = "europe", script = "Latin", xkb = "si", download = true },
+  { stem = "hr_hr", id = "hr-HR", name = "Hrvatski", english = "Croatian", region = "europe", script = "Latin", xkb = "hr", download = true },
+  { stem = "sr_rs", id = "sr-RS", name = "Српски", english = "Serbian", region = "europe", script = "Cyrillic", xkb = "rs", download = true },
+  { stem = "bs_ba", id = "bs-BA", name = "Bosanski", english = "Bosnian", region = "europe", script = "Latin", xkb = "ba", download = true },
+  { stem = "mk_mk", id = "mk-MK", name = "Македонски", english = "Macedonian", region = "europe", script = "Cyrillic", xkb = "mk", download = true },
+  { stem = "sq_al", id = "sq-AL", name = "Shqip", english = "Albanian", region = "europe", script = "Latin", xkb = "al", download = true },
+  { stem = "lt_lt", id = "lt-LT", name = "Lietuvių", english = "Lithuanian", region = "europe", script = "Latin", xkb = "lt", download = true },
+  { stem = "lv_lv", id = "lv-LV", name = "Latviešu", english = "Latvian", region = "europe", script = "Latin", xkb = "lv", download = true },
+  { stem = "et_ee", id = "et-EE", name = "Eesti", english = "Estonian", region = "europe", script = "Latin", xkb = "ee", download = true },
+  { stem = "be_by", id = "be-BY", name = "Беларуская", english = "Belarusian", region = "europe", script = "Cyrillic", xkb = "by", download = true },
+  { stem = "ca_es", id = "ca-ES", name = "Català", english = "Catalan", region = "europe", script = "Latin", xkb = "es(cat)", download = true },
+  { stem = "gl_es", id = "gl-ES", name = "Galego", english = "Galician", region = "europe", script = "Latin", xkb = "es", download = true },
+  { stem = "eu_es", id = "eu-ES", name = "Euskara", english = "Basque", region = "europe", script = "Latin", xkb = "es", download = true },
+  { stem = "ga_ie", id = "ga-IE", name = "Gaeilge", english = "Irish", region = "europe", script = "Latin", xkb = "ie", download = true },
+  { stem = "cy_gb", id = "cy-GB", name = "Cymraeg", english = "Welsh", region = "europe", script = "Latin", xkb = "gb(intl)", download = true },
+  { stem = "mt_mt", id = "mt-MT", name = "Malti", english = "Maltese", region = "europe", script = "Latin", xkb = "mt", download = true },
+  { stem = "de_ch", id = "de-CH", name = "Deutsch (Schweiz)", english = "German (Switzerland)", region = "europe", script = "Latin", xkb = "ch", dictionary = "de_de" },
+  { stem = "fr_ch", id = "fr-CH", name = "Français (Suisse)", english = "French (Switzerland)", region = "europe", script = "Latin", xkb = "ch(fr)", dictionary = "fr_fr" },
+  { stem = "fr_be", id = "fr-BE", name = "Français (Belgique)", english = "French (Belgium)", region = "europe", script = "Latin", xkb = "be", dictionary = "fr_fr" },
+  { stem = "ka_ge", id = "ka-GE", name = "ქართული", english = "Georgian", region = "europe", script = "Other", xkb = "ge", download = true },
+  { stem = "hy_am", id = "hy-AM", name = "Հայերեն", english = "Armenian", region = "europe", script = "Armenian", xkb = "am", download = true },
+  { stem = "az_az", id = "az-AZ", name = "Azərbaycanca", english = "Azerbaijani", region = "europe", script = "Latin", xkb = "az", download = true },
+
+  # ── Americas ──────────────────────────────────────────────────────────
+  { stem = "en_us", id = "en-US", name = "English (US)", english = "English (US)", region = "americas", script = "Latin", xkb = "us" },
+  { stem = "en_ca", id = "en-CA", name = "English (Canada)", english = "English (Canada)", region = "americas", script = "Latin", xkb = "ca(eng)", dictionary = "en_us" },
+  { stem = "fr_ca", id = "fr-CA", name = "Français (Canada)", english = "French (Canada)", region = "americas", script = "Latin", xkb = "ca", dictionary = "fr_fr" },
+  { stem = "es_mx", id = "es-MX", name = "Español (Latinoamérica)", english = "Spanish (Latin America)", region = "americas", script = "Latin", xkb = "latam", dictionary = "es_es" },
+  { stem = "pt_br", id = "pt-BR", name = "Português (Brasil)", english = "Portuguese (Brazil)", region = "americas", script = "Latin", xkb = "br", download = true },
+
+  # ── Africa ────────────────────────────────────────────────────────────
+  { stem = "af_za", id = "af-ZA", name = "Afrikaans", english = "Afrikaans", region = "africa", script = "Latin", xkb = "za", download = true },
+  { stem = "zu_za", id = "zu-ZA", name = "isiZulu", english = "Zulu", region = "africa", script = "Latin", xkb = "za", download = true },
+  { stem = "sw_ke", id = "sw-KE", name = "Kiswahili", english = "Swahili", region = "africa", script = "Latin", xkb = "ke", download = true },
+  { stem = "am_et", id = "am-ET", name = "አማርኛ", english = "Amharic", region = "africa", script = "Other", xkb = "et", download = true },
+
+  # ── Asia and the Middle East ──────────────────────────────────────────
+  { stem = "he_il", id = "he-IL", name = "עברית", english = "Hebrew", region = "asia", script = "Hebrew", xkb = "il", download = true },
+  { stem = "ar", id = "ar", name = "العربية", english = "Arabic", region = "asia", script = "Arabic", xkb = "ara", download = true },
+  { stem = "fa_ir", id = "fa-IR", name = "فارسی", english = "Persian", region = "asia", script = "Arabic", xkb = "ir", download = true },
+  { stem = "kk_kz", id = "kk-KZ", name = "Қазақша", english = "Kazakh", region = "asia", script = "Cyrillic", xkb = "kz", download = true },
+  { stem = "mn_mn", id = "mn-MN", name = "Монгол", english = "Mongolian", region = "asia", script = "Cyrillic", xkb = "mn", download = true },
+  { stem = "hi_in", id = "hi-IN", name = "हिन्दी", english = "Hindi", region = "asia", script = "Other", xkb = "in", download = true },
+  { stem = "th_th", id = "th-TH", name = "ไทย", english = "Thai", region = "asia", script = "Other", xkb = "th", download = true },
+  { stem = "vi_vn", id = "vi-VN", name = "Tiếng Việt", english = "Vietnamese", region = "asia", script = "Latin", xkb = "vn", download = true },
+  { stem = "id_id", id = "id-ID", name = "Bahasa Indonesia", english = "Indonesian", region = "asia", script = "Latin", xkb = "us", download = true },
+]

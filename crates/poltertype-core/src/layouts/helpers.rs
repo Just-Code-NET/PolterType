@@ -52,7 +52,12 @@ pub fn derive_vowels(id: &LayoutId, script: Script) -> Vec<char> {
         // cluster — 0.0 — so plausibility could never pick Arabic.
         "ar" => "اأإآويىﻻﻵﻷﻹ".chars().collect(),
         _ => match script {
-            Script::Latin => "aeiouy".chars().collect(),
+            // Accented vowels spelled out: without them every Nordic,
+            // Baltic and Vietnamese vowel with a mark scores as a
+            // consonant, and a word like `smørrebrød` looks vowel-poor.
+            Script::Latin => "aeiouyàáâãäåæèéêëìíîïòóôõöøùúûüýÿœāēīōūąęįųėőűăơưẹịọụ"
+                .chars()
+                .collect(),
             Script::Cyrillic => "аеиіоуюяєїыэё".chars().collect(),
             Script::Greek => "αεηιουω".chars().collect(),
             Script::Armenian => "աեէիոույ".chars().collect(),

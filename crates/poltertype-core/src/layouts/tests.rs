@@ -1,5 +1,7 @@
+use std::collections::HashMap;
 use std::path::PathBuf;
 
+use poltertype_detect::Script;
 use poltertype_types::{LayoutId, OsKeymap, WordKey};
 
 use super::consts::*;
@@ -21,21 +23,47 @@ fn embedded_layouts_load() {
     }
 }
 
-/// `build.rs::LAYOUTS` and [`BUNDLED_LAYOUT_STEMS`] are two lists that
-/// have to agree; when they drift the runtime only *warns*, so nothing
-/// fails until a user notices their language is missing. Pin the count
-/// against what actually loads.
+/// A language in the catalog that fails to load only *warns* at runtime,
+/// so nothing fails until a user notices their language is missing. Pin
+/// the count against what actually loads.
 #[test]
 fn every_bundled_stem_resolves_to_a_layout() {
     let db = LayoutDb::load_embedded();
     assert_eq!(
         db.len(),
-        BUNDLED_LAYOUT_STEMS.len(),
-        "{} bundled stems but {} layouts loaded — build.rs::LAYOUTS and \
-         BUNDLED_LAYOUT_STEMS have drifted, or a TOML failed to parse",
-        BUNDLED_LAYOUT_STEMS.len(),
+        BUNDLED_LANGUAGES.len(),
+        "{} catalog languages but {} layouts loaded — a TOML is missing, \
+         has a duplicate id, or failed to parse",
+        BUNDLED_LANGUAGES.len(),
         db.len()
     );
+}
+
+/// The id in `data/languages.toml` is what the installer and the OS
+/// backends key on; the id inside the TOML is what the loader keys on.
+/// They are one value written twice, so check they stay one.
+#[test]
+fn the_catalog_ids_match_the_layout_files() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let catalog: toml::Table = std::fs::read_to_string(root.join("languages.toml"))
+        .expect("read catalog")
+        .parse()
+        .expect("parse catalog");
+    let rows = catalog["languages"].as_array().expect("languages array");
+    let mut seen = std::collections::HashSet::new();
+    for row in rows {
+        let stem = row["stem"].as_str().expect("stem");
+        let id = row["id"].as_str().expect("id");
+        assert!(seen.insert(id.to_owned()), "duplicate catalog id {id}");
+        let body =
+            std::fs::read_to_string(root.join("layout-mappings").join(format!("{stem}.toml")))
+                .unwrap_or_else(|e| panic!("{stem}.toml: {e}"));
+        assert_eq!(
+            peek_layout_id(&body).as_deref(),
+            Some(id),
+            "{stem}.toml declares a different id than the catalog"
+        );
+    }
 }
 
 /// The active-filter feature: only requested layouts enter memory.
@@ -83,9 +111,15 @@ fn peek_layout_id_recognises_every_shape() {
 
 #[test]
 fn letter_in_any_layout_is_shift_aware() {
-    let db = LayoutDb::load_embedded();
-    assert!(db.is_letter_in_any_layout(0x0C, false));
-    assert!(!db.is_letter_in_any_layout(0x0C, true));
+    // Hand-made rather than bundled: with sixty-odd real layouts loaded
+    // there is no key left that is a letter at one level only.
+    let body = "id = \"xx-XX\"\nname = \"x\"\nscript = \"Latin\"\n[keys]\n\
+                0x0C = { plain = \"ß\", shift = \"?\" }\n";
+    let layout = LayoutMapping::from_parts(body, None).expect("synthetic layout parses");
+    let by_id = HashMap::from([(layout.id.clone(), layout)]);
+    let letters = compute_letter_scancodes(&by_id);
+    assert!(letters.contains(&(0x0C, false)));
+    assert!(!letters.contains(&(0x0C, true)));
 }
 
 #[test]
@@ -934,15 +968,15 @@ fn an_os_keymap_replaces_the_bundled_key_table() {
 /// ship no mapping for is left alone rather than half-invented.
 #[test]
 fn an_os_keymap_for_a_language_we_do_not_ship_is_ignored() {
-    let maps = [os_keymap("kk-KZ", "0000043f", 40, 'а')];
+    let maps = [os_keymap("yi-001", "0000043d", 40, 'а')];
     let db = LayoutDb::load(LoadOptions {
         os_keymaps: Some(&maps),
         ..Default::default()
     })
     .expect("load with an unknown-language keymap");
 
-    assert!(db.get(&LayoutId::from("kk-KZ")).is_none());
-    assert_eq!(db.len(), BUNDLED_LAYOUT_STEMS.len());
+    assert!(db.get(&LayoutId::from("yi-001")).is_none());
+    assert_eq!(db.len(), BUNDLED_LANGUAGES.len());
 }
 
 /// The floor under a query that went wrong. A mapping that is right
@@ -1205,4 +1239,15 @@ fn bundled_en_gb_layout_and_conversion() {
     // Transliteration / conversion: "ghbdsn" on en-GB -> "привіт" on uk-UA
     assert_eq!(gb.transliterate_to("ghbdsn", ua).as_deref(), Some("привіт"));
     assert_eq!(ua.transliterate_to("руддщ", gb).as_deref(), Some("hello"));
+}
+
+/// A Latin language with no entry of its own still counts its accented
+/// vowels, so a Danish or Icelandic word is not read as consonants.
+#[test]
+fn latin_default_vowels_include_accented_ones() {
+    let vowels = derive_vowels(&LayoutId::from("da-DK"), Script::Latin);
+    for v in ['a', 'e', 'æ', 'ø', 'å', 'ö', 'ü'] {
+        assert!(vowels.contains(&v), "{v} should count as a vowel");
+    }
+    assert!(!vowels.contains(&'k'));
 }

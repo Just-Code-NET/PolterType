@@ -75,6 +75,12 @@ The things that would actually hurt someone:
   can hold keystrokes back. A way to leave that hold stuck means the
   user's keyboard stops working system-wide, which we treat as a
   security issue and not merely a bug.
+- **The Enter guard keeping Enter.** With `[engine] enter_guard` on, the
+  Enter key can be claimed from the application while the word being
+  typed looks wrong. A claim cannot outlive its deadline (10 seconds,
+  refreshed by every keystroke), but a way to keep Enter, or any other
+  key, claimed past it means a key that stops working, which we treat
+  like the key gate above.
 - **Privilege problems in `scripts/setup-linux.sh`**, the udev rule, or
   the packaging — anything that grants more than read access to input
   devices and write access to `/dev/uinput`.

@@ -175,7 +175,7 @@ fn verify_file(path: &Path, key_path: Option<&str>) -> Result<()> {
 }
 
 /// The 32-byte seed, base64, from `--key` or the environment.
-fn load_signing_key(path: Option<&str>) -> Result<SigningKey> {
+pub(crate) fn load_signing_key(path: Option<&str>) -> Result<SigningKey> {
     let encoded = match path {
         Some(p) => std::fs::read_to_string(p).with_context(|| format!("read key file {p}"))?,
         None => std::env::var(KEY_ENV)
@@ -194,7 +194,7 @@ fn load_signing_key(path: Option<&str>) -> Result<SigningKey> {
 /// The public key to check against — by default the one the app ships,
 /// since "does this verify for users" is the only question that
 /// matters.
-fn load_verifying_key(path: Option<&str>) -> Result<VerifyingKey> {
+pub(crate) fn load_verifying_key(path: Option<&str>) -> Result<VerifyingKey> {
     let encoded = match path {
         Some(p) => std::fs::read_to_string(p).with_context(|| format!("read key file {p}"))?,
         None => include_str!("../../crates/poltertype-update/release-signing-key.pub").to_owned(),
@@ -215,14 +215,14 @@ fn read_manifest(path: &Path) -> Result<Manifest> {
         .with_context(|| format!("{} is not a release manifest", path.display()))
 }
 
-fn positional(args: &[String], what: &str) -> Result<PathBuf> {
+pub(crate) fn positional(args: &[String], what: &str) -> Result<PathBuf> {
     args.iter()
         .find(|a| !a.starts_with("--"))
         .map(PathBuf::from)
         .ok_or_else(|| anyhow::anyhow!("missing {what}"))
 }
 
-fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
+pub(crate) fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
     let i = args.iter().position(|a| a == name)?;
     args.get(i + 1).map(String::as_str)
 }

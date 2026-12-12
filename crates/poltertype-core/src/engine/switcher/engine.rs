@@ -16,7 +16,9 @@ use poltertype_types::Modifiers;
 use crate::audio::AudioPlayer;
 use crate::commands::WordHistory;
 use crate::engine::enums::SwitcherEvent;
-use crate::engine::types::{ChordState, KeystreamHotkeys, LastWord, PendingSuggestion};
+use crate::engine::types::{
+    ChordState, EnterGuardState, KeystreamHotkeys, LastWord, PendingSuggestion,
+};
 use crate::layouts::LayoutDb;
 use crate::settings::SettingsStore;
 
@@ -131,6 +133,9 @@ pub struct SwitcherEngine {
     /// The buffer keeps tracking, so correction resumes the moment it
     /// lapses.
     pub(super) paste_guard_until: RwLock<Instant>,
+    /// What the Enter guard is holding an Enter for. See
+    /// `enter_guard.rs`.
+    pub(super) enter_guard: Mutex<EnterGuardState>,
 }
 
 impl SwitcherEngine {
@@ -176,6 +181,7 @@ impl SwitcherEngine {
             pending_suggestion: Mutex::new(None),
             suggestion_generation: AtomicU64::new(0),
             paste_guard_until: RwLock::new(Instant::now()),
+            enter_guard: Mutex::new(EnterGuardState::default()),
         }
     }
 

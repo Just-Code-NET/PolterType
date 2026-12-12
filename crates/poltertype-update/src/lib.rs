@@ -42,6 +42,7 @@ mod consts;
 mod download;
 mod enums;
 mod manifest;
+mod packs;
 mod signature;
 mod staging;
 mod types;
@@ -52,6 +53,10 @@ pub use check::{check_and_stage, current_version};
 pub use consts::MANIFEST_URL;
 pub use enums::{Applied, UpdateError};
 pub use manifest::platform_key;
+pub use packs::{
+    PACK_FORMAT, PACKS_URL, Pack, PackFile, PackManifest, PackProgress, fetch_pack_manifest,
+    install_pack, pack_download_size, pack_was_removed, packs_signing_payload, remove_pack,
+};
 pub use signature::signing_payload;
 pub use staging::{clear_pending, read_pending, take_install_failure};
 pub use types::{Artifact, Manifest, PendingUpdate};

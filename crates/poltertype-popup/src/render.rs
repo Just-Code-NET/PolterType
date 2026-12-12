@@ -17,7 +17,10 @@ pub(crate) fn hit_row(rows: &[RowRect], x: f32, y: f32) -> Option<usize> {
 
 pub(crate) fn footer_text(model: &PopupModel) -> String {
     let n = model.entries.len();
-    let mut parts = Vec::with_capacity(3);
+    let mut parts = Vec::with_capacity(4);
+    if let Some(notice) = &model.notice {
+        parts.push(notice.clone());
+    }
     if model.function_keys {
         parts.push(format!("F1\u{2026}F{n}"));
     } else if let Some(hint) = &model.accept_hint {
@@ -26,7 +29,11 @@ pub(crate) fn footer_text(model: &PopupModel) -> String {
     if model.arrows {
         parts.push("Up/Down, Enter".to_string());
     }
-    parts.push("click to replace".to_string());
+    // The notice already uses the room that line needs; the rows are
+    // visibly clickable.
+    if model.notice.is_none() {
+        parts.push("click to replace".to_string());
+    }
     parts.join(" · ")
 }
 

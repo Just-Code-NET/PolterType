@@ -1238,6 +1238,21 @@ impl SwitcherEngine {
         buffer: &mut WordBuffer,
         key_rx: &Receiver<KeyEvent>,
     ) -> bool {
+        self.switch_word_to(last, None, 0, buffer, key_rx)
+    }
+
+    /// [`force_switch_last`](Self::force_switch_last) with the target
+    /// chosen by the caller rather than the next layout in the
+    /// rotation, and room for the one physical click an accept by
+    /// pointer puts in flight.
+    pub(super) fn switch_word_to(
+        &self,
+        last: LastWord,
+        forced_target: Option<LayoutId>,
+        click_allowance: usize,
+        buffer: &mut WordBuffer,
+        key_rx: &Receiver<KeyEvent>,
+    ) -> bool {
         // Whatever the word reads in right now is where the switch
         // starts from, and it is the engine's correction — never our
         // own earlier press — that a press undoes.
@@ -1246,7 +1261,9 @@ impl SwitcherEngine {
             .clone()
             .unwrap_or_else(|| last.layout.clone());
         let undoing = last.corrected_to.is_some() && !last.user_placed;
-        let target = if undoing {
+        let target = if let Some(forced) = forced_target {
+            forced
+        } else if undoing {
             last.layout.clone()
         } else {
             let Some(next) = self.next_layout_after(&from) else {
@@ -1317,7 +1334,7 @@ impl SwitcherEngine {
                 },
                 play_sound: self.settings.snapshot().general.sound_on_correct,
                 replay_keys: Some(&replay),
-                pointer_click_allowance: 0,
+                pointer_click_allowance: click_allowance,
             },
             Some((key_rx, buffer)),
         );

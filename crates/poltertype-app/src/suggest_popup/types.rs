@@ -15,4 +15,6 @@ pub(crate) struct PopupOffer {
     pub accept_modifiers: String,
     pub function_keys: bool,
     pub arrows: bool,
+    /// Raised for an offer made because an Enter was held back.
+    pub enter_held: bool,
 }

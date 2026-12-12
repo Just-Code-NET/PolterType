@@ -127,6 +127,67 @@ direction — stopping Polish prose from being dragged toward whichever
 other layout the user has active. See the header of
 `data/layout-mappings/pl_pl.toml`.
 
+## Language packs (downloaded, not shipped)
+
+These dictionaries are **not in any installer and not in git**. CI expands
+them from the upstream sources below into language packs published beside
+each release, and the app downloads one only when the user asks
+(`docs/LANGUAGE_PACKS.md`). Licences were read from each upstream's own
+README or licence file on 2026-11-30; as above they attach to the word
+data only. Sources are LibreOffice/dictionaries unless the Upstream column
+says `wooorm/`, which republishes each dictionary under its own licence.
+
+| Stem | Upstream | Licence |
+|---|---|---|
+| `nl_nl` | `nl_NL/nl_NL.dic` (OpenTaal) | Revised BSD or CC BY 3.0 |
+| `sv_se` | `sv_SE/dictionaries/sv_SE.dic` | LGPL-3 |
+| `da_dk` | `da_DK/da_DK.dic` | GPL-2 / LGPL-2.1 (pick one) |
+| `nb_no` | `no/nb_NO.dic` | CC BY 4.0 |
+| `ro_ro` | `ro/ro_RO.dic` | GPL-2 / LGPL-2.1 / MPL-1.1 (pick one) |
+| `sk_sk` | `sk_SK/sk_SK.dic` | GPL-2 / LGPL-2.1 / MPL (pick one) |
+| `sl_si` | `sl_SI/sl_SI.dic` | LGPL / GPL |
+| `hr_hr` | `hr_HR/hr_HR.dic` | GPL-2 / LGPL-2.1 / MPL-1.1 (pick one) |
+| `sr_rs` | `sr/sr.dic` | LGPL-3+ / MPL-2+ / GPL (pick one) |
+| `bs_ba` | `bs_BA/bs_BA.dic` | GPL-2+ / LGPL-2.1+ / MPL-1.1+ (pick one) |
+| `lt_lt` | `lt_LT/lt.dic` | BSD-style |
+| `lv_lv` | `lv_LV/lv_LV.dic` | LGPL-2.1 |
+| `et_ee` | `et_EE/et_EE.dic` | LGPL (with EKI licence for the lexicon) |
+| `is_is` | `is/is.dic` | released into the public domain by its authors; Wiktionary parts per the file |
+| `sq_al` | `sq_AL/sq_AL.dic` | GPL-2+ |
+| `af_za` | `af_ZA/af_ZA.dic` | public domain / permission / LGPL (per word source) |
+| `vi_vn` | `vi/vi_VN.dic` | GPL-2 |
+| `gl_es` | `gl/gl_ES.dic` | GPL (stems only, no affix expansion) |
+| `ca_es` | `ca/dictionaries/ca.dic` | LGPL / GPL |
+| `be_by` | `be_BY/be-official.dic` | CC BY-SA 4.0 or LGPL-3 |
+| `fa_ir` | `fa_IR/fa-IR.dic` | Apache-2.0 |
+| `hu_hu` | `hu_HU/hu_HU.dic` | MPL-2 and LGPL-3+ |
+| `hi_in` | `hi_IN/hi_IN.dic` | GPL |
+| `id_id` | `id/id_ID.dic` | LGPL |
+| `mn_mn` | `mn_MN/mn_MN.dic` | LaTeX Project Public License (stems only) |
+| `sw_ke` | `sw_TZ/sw_TZ.dic` (Jambo) | LGPL |
+| `th_th` | `th_TH/th_TH.dic` | LGPL |
+| `cy_gb` | `wooorm/` `cy` | LGPL-3 |
+| `eu_es` | `wooorm/` `eu` | GPL-2 (stems only, no affix expansion) |
+| `ga_ie` | `wooorm/` `ga` | GPL-2 |
+| `hy_am` | `wooorm/` `hy` | GPL-2 / LGPL-2.1 / MPL-1.1 (pick one) |
+| `ka_ge` | `wooorm/` `ka` | MIT |
+| `mk_mk` | `wooorm/` `mk` | GPL-3 |
+| `az_az` | `mozillaz/spellchecker` `dictionaries/az` (wordlist from azerdict.com) | MPL-2.0 |
+
+### Word lists counted from a corpus
+
+Where no Hunspell dictionary exists — or the one that does misses the
+common words — a plain list is counted from a corpus. **These are weaker
+than a dictionary:** no inflection rules, so a form the corpus never held
+is a miss, and a typo above the count floor is a hit.
+
+| Stem | Source | Licence | Used as |
+|---|---|---|---|
+| `fi_fi`, `kk_kz` | OpenSubtitles frequency lists, `hermitdave/FrequencyWords` `content/2018` (counts ≥ 5 and ≥ 1) | CC BY-SA 4.0 (data), MIT (code) | the whole list |
+| `hu_hu`, `nl_nl`, `et_ee`, `gl_es`, `eu_es` | the same, counts ≥ 5, 100, 100, 10, 10 | CC BY-SA 4.0 | added to the Hunspell result, which misses closed-class and modern words (hu `hogy`, nl `zijn`); Hungarian is stems only because `Full` is 68 M forms |
+| `mt_mt`, `am_et`, `zu_za` | the language's own Wikipedia (`mtwiki`, `amwiki`, `zuwiki` `latest-pages-articles`), words seen ≥ 3 times; Amharic only words wholly in Ethiopic script | CC BY-SA 4.0 | the whole list |
+| `mn_mn` | `mnwiki`, words seen ≥ 8 times | CC BY-SA 4.0 | added to the Hunspell stems |
+
 ## Refreshing
 
 Use the `cargo xtask wordlists fetch` command to re-download and

@@ -39,6 +39,17 @@ jobs:
       # the sources, it does not build the workspace.
       - run: cargo xtask style
 
+  # The Windows installer's language page is generated from the catalog.
+  # WiX only runs on Windows (and only on a release), so what it would
+  # reject — a duplicate id, a condition too long for its rows — is checked
+  # here, on every change to the catalog, against a fake data tree.
+  installer-scripts:
+    name: installer scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cd installers/wix && python3 -m unittest test_gen_languages
+
   # Whose name is on the commit. The convention is in CONTRIBUTING
   # § Commits; this is what makes it hold, because a squash message is
   # composed from the branch's commits and a trailer in one of them

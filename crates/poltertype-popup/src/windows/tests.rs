@@ -30,6 +30,7 @@ fn model() -> PopupModel {
         function_keys: false,
         arrows: false,
         selected: None,
+        notice: None,
     }
 }
 

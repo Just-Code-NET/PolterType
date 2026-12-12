@@ -96,6 +96,12 @@ impl SettingsStore {
         self.inner.read().clone()
     }
 
+    /// Read one value without cloning the whole document — for callers
+    /// on the per-keystroke path.
+    pub fn read_with<R>(&self, f: impl FnOnce(&Settings) -> R) -> R {
+        f(&self.inner.read())
+    }
+
     /// In-memory store for engine tests — never touches the user's
     /// real config file. `update()` must not be called on it.
     #[cfg(test)]

@@ -1,7 +1,7 @@
 //! gsettings reads and input-sources parsing.
 
 use super::*;
-use crate::linux::shared::xkb_to_bcp47;
+use crate::linux::shared::xkb_variant_to_bcp47;
 use crate::{LayoutError, LayoutId, LayoutSwitcher};
 use std::process::Command;
 use tracing::{debug, warn};
@@ -104,8 +104,12 @@ pub(crate) fn parse_sources(raw: &str) -> Vec<LayoutId> {
         let _type = take_quoted(&mut chars);
         let id = take_quoted(&mut chars);
         if let Some(id) = id {
+            // `ch+fr`: layout, then the variant after a plus.
+            let (code, variant) = id.split_once('+').unwrap_or((id.as_str(), ""));
             out.push(LayoutId::new(
-                xkb_to_bcp47(&id).map(str::to_owned).unwrap_or(id),
+                xkb_variant_to_bcp47(code, variant)
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| id.clone()),
             ));
         }
     }

@@ -149,21 +149,7 @@ impl SwitcherEngine {
             }))
             .collect();
         let generation = self.suggestion_generation.fetch_add(1, Ordering::Relaxed) + 1;
-        // F-keys and arrows reach the application unless the listener
-        // keeps them back: `F5` reloads a browser page, `Enter` sends
-        // the message. Where it cannot, they stay off and the digit
-        // chord stays on.
-        let can_claim = self.key_gate.can_claim();
-        let function_keys = can_claim
-            && AcceptKeys::from_config(&snap.suggestions.accept_keys) == AcceptKeys::FunctionKeys;
-        let arrows = can_claim
-            && SuggestionNavigation::from_config(&snap.suggestions.navigation)
-                == SuggestionNavigation::Arrows;
-        let accept = if function_keys {
-            None
-        } else {
-            AcceptModifiers::parse(&snap.suggestions.accept_modifiers)
-        };
+        let (function_keys, arrows, accept) = self.offer_input_modes(snap);
         let timeout = snap.suggestions.timeout();
         let deadline = Instant::now() + timeout;
         let pending = PendingSuggestion {
@@ -178,6 +164,7 @@ impl SwitcherEngine {
             function_keys,
             arrows,
             highlight: None,
+            in_progress: false,
             click_grace_until: None,
         };
         self.claim_suggestion_keys(&pending);
@@ -199,7 +186,31 @@ impl SwitcherEngine {
             },
             function_keys,
             arrows,
+            enter_held: false,
         });
+    }
+
+    /// How the tooltip about to be shown can be driven from the
+    /// keyboard: F-keys and arrows reach the application unless the
+    /// listener keeps them back — `F5` reloads a browser page, `Enter`
+    /// sends the message — so they stay off where it cannot, and the
+    /// digit chord stays on.
+    pub(super) fn offer_input_modes(
+        &self,
+        snap: &Settings,
+    ) -> (bool, bool, Option<AcceptModifiers>) {
+        let can_claim = self.key_gate.can_claim();
+        let function_keys = can_claim
+            && AcceptKeys::from_config(&snap.suggestions.accept_keys) == AcceptKeys::FunctionKeys;
+        let arrows = can_claim
+            && SuggestionNavigation::from_config(&snap.suggestions.navigation)
+                == SuggestionNavigation::Arrows;
+        let accept = if function_keys {
+            None
+        } else {
+            AcceptModifiers::parse(&snap.suggestions.accept_modifiers)
+        };
+        (function_keys, arrows, accept)
     }
 
     /// Is an offer pending and within its deadline? A live tooltip
@@ -340,6 +351,11 @@ impl SwitcherEngine {
                 word: entry.text,
                 origin: DictionaryAddOrigin::Tooltip,
             });
+            return;
+        }
+
+        if pending.in_progress {
+            self.accept_guard_fix(&pending, &entry, from_pointer, buffer, key_rx);
             return;
         }
 

@@ -176,3 +176,38 @@ impl SuggestionNavigation {
         }
     }
 }
+
+/// What Enter does when it ends a line whose last word looks like it
+/// was typed in the wrong layout — `[engine].enter_guard`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum EnterGuard {
+    /// Enter always goes through.
+    #[default]
+    Off,
+    /// The Enter is kept back and a tooltip offers the fix; Enter
+    /// pressed again sends the line as typed.
+    Ask,
+    /// The Enter is kept back and the word is converted at once; Enter
+    /// pressed again sends the corrected line.
+    Fix,
+}
+
+impl EnterGuard {
+    /// Parse the `config.toml` value; anything unrecognised is `Off`.
+    pub fn from_config(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "ask" => Self::Ask,
+            "fix" => Self::Fix,
+            _ => Self::Off,
+        }
+    }
+
+    /// The canonical `config.toml` spelling.
+    pub fn config_value(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Ask => "ask",
+            Self::Fix => "fix",
+        }
+    }
+}

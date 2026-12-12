@@ -18,7 +18,7 @@ typed on an English layout comes out as `ma;ana` — PolterType fixes the
 word the moment it ends and switches the layout with it, so `por la
 tarde` lands correctly as typed.*
 
-> **Status: v0.41.2**, out of beta since v0.1.0. Windows, macOS and
+> **Status: v0.42.0**, out of beta since v0.1.0. Windows, macOS and
 > Linux (Wayland and X11, on the desktops in the table below) all
 > correct words end to end, and the spelling-suggestions tooltip
 > renders on all three. Installers are **unsigned**, so first launch
@@ -42,13 +42,18 @@ hotkeys, smart commands, wordlists, and per-app exceptions.*
   power users (off by default).
 - **Fast** — pure Rust, no WebView, no perceptible typing latency.
 - **Light to run** — single binary, ~20 MB, a tray icon's worth of
-  CPU and RAM. **The download is not light** — the installers are
-  about 60–70 MB, nearly all of it the seventeen bundled dictionaries — but
-  only the languages your OS has enabled are ever read into memory.
-- **Quiet** — tray-only, **zero telemetry**. Exactly one network call
-  exists, the update check (§ [Staying up to
-  date](#staying-up-to-date)); it sends nothing about you and one
-  checkbox turns it off. The AI subsystem is off by default and needs
+  CPU and RAM. The installers carry every keyboard layout and the English
+  dictionary and nothing else; the dictionary of each other language is
+  about 1 MB, downloaded when you press *Download* in Settings → Languages
+  (offered for the keyboards you already have). Only the languages your OS
+  has enabled are ever read into memory.
+- **Quiet** — tray-only, **zero telemetry**. Exactly two kinds of
+  network call exist, both plain downloads from this project's GitHub
+  releases: the update check (§ [Staying up to
+  date](#staying-up-to-date)) and, only when you press *Download* in
+  Settings → Languages, a language dictionary
+  ([docs/LANGUAGE_PACKS.md](docs/LANGUAGE_PACKS.md)). Neither sends
+  anything about you; one checkbox turns the first off. The AI subsystem is off by default and needs
   a second explicit toggle to reach the network at all.
 - **Configurable** — autostart, per-language allowlist, per-app
   exceptions, hotkeys, sound themes.
@@ -281,6 +286,24 @@ capitals. The Hotkeys pane says so under the row, and the wiki's
 recipe per desktop. `Shift`+Caps Lock is left alone, so you keep a way
 to latch the lock on purpose.
 
+## Enter protection
+
+Typed a whole line in the wrong layout and pressed Enter? The message
+is already sent. With **Settings → General → Enter protection** on
+(`[engine] enter_guard`, off by default), an Enter pressed while the
+word under the cursor reads as the wrong layout is kept back from the
+application. **Ask** shows the suggestions tooltip with the converted
+word — click it, or press its accept keys; **Fix** converts the word
+at once. Press Enter again and the line goes as it stands. Shift+Enter
+and Ctrl+Enter are never held; words on your whitelist, in disabled
+apps or shaped like code are left alone.
+
+It needs a listener that can keep one key from the application — the
+same capability as the tooltip's arrow navigation: Windows and X11
+have it, macOS with `[engine] hold_keys`, Wayland not at all, where
+Enter is sent as usual and the General pane says so. Checked live on
+Cinnamon X11 only; see [KNOWN-GAPS](docs/KNOWN-GAPS.md).
+
 ## Spelling suggestions
 
 Wrong-layout words get auto-corrected; plain typos get *suggested*.
@@ -298,7 +321,7 @@ engine saw a possible wrong-layout word but wasn't confident enough
 to auto-switch, that candidate leads the list with a layout badge, so
 the borderline cases become your one-click call.
 
-Everything is local: candidates come from the bundled dictionaries
+Everything is local: candidates come from the installed dictionaries
 (plus your own wordlist overlays), ranked by a keyboard-aware edit
 distance that knows `hwllo` is a slipped finger away from `hello`.
 The last row of every tooltip is **Add to dictionary** — one click
@@ -387,14 +410,17 @@ them on the **Commands** pane in Settings.
 
 ## Languages
 
-Seventeen layouts ship with the app, each with a full dictionary:
+Sixty-three layouts ship with the app — Europe, the Americas, Africa and
+parts of Asia, listed in Settings → Languages. English comes with its
+dictionary; every other language's dictionary is downloaded from this
+project's GitHub releases when you ask for it, checked against a signed
+index (`docs/LANGUAGE_PACKS.md`). A handful of the dictionaries are word lists counted from a corpus rather
+than full inflecting dictionaries (Maltese, Amharic, Zulu, Finnish, Kazakh
+and, in part, Hungarian, Galician, Basque, Mongolian): they recognise
+fewer forms.
 
-**English (US) · English (UK) · Ukrainian · Russian · German · Spanish · French ·
-Polish · Czech · Greek · Hebrew · Turkish · Bulgarian · Italian ·
-Portuguese (PT) · Portuguese (BR) · Arabic**
-
-PolterType only loads the ones your OS actually has enabled, so
-bundling seventeen costs a two-keyboard user nothing at runtime.
+PolterType only loads the layouts your OS actually has enabled, so a
+catalog this long costs a two-keyboard user nothing at runtime.
 
 **On Windows and macOS the bundled table is only a starting point.** A
 layout there is named after a *language*, but a language is not a keyboard —

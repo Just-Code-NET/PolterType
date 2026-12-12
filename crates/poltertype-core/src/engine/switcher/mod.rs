@@ -14,6 +14,7 @@
 //! | [`correction`] | emitting the correction; absorbing raced input |
 //! | [`commands`] | keystream hotkey chords, smart-command dispatch |
 //! | [`suggestions`] | spelling-suggestion offers, accepts, dismissal |
+//! | [`enter_guard`] | holding an Enter back from a line whose last word is in the wrong layout |
 //! | [`suggest_keys`] | the tooltip's claimed keys: F-key accept, arrow navigation |
 //! | [`suggest_trail`] | what was typed after an offered word, and typing it back |
 
@@ -22,6 +23,7 @@ mod correction;
 mod decide;
 mod echo;
 mod engine;
+mod enter_guard;
 mod run_loop;
 mod suggest_keys;
 mod suggest_trail;

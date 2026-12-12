@@ -308,7 +308,8 @@ bashrc
 zshrc
 vimrc
 gcc
-gdb
+# `gdb` is left out on purpose: the same keys spell the Amharic word ገደበ, and
+# a dictionary entry here would veto correcting it (tests/shell_vocabulary.rs).
 lldb
 rustc
 cmake

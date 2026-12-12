@@ -414,32 +414,45 @@ The workflow:
    uploaded, so the checksums cannot drift out of step with the
    files. A missing artefact fails the job rather than shipping a
    manifest with a hole in it.
-3. Creates a **draft** release on GitHub with the five installers
-   plus `latest.json` attached, and SHA-256 checksums in the body.
-4. Stops there — you publish the release manually after sanity-
+3. Builds the **language packs** (job `packs`): fetches the Hunspell
+   and frequency sources of every `download = true` language, builds
+   their dictionaries, gzips them and writes `packs.json` — the index the
+   app downloads dictionaries through (`docs/LANGUAGE_PACKS.md`).
+4. Creates a **draft** release on GitHub with the five installers,
+   `latest.json`, `packs.json` and the `pack-*.gz` files attached, and
+   SHA-256 checksums in the body.
+5. Stops there — you publish the release manually after sanity-
    checking the artefacts.
 
-### Sign the manifest — MANDATORY (~1 min)
+### Sign the manifests — MANDATORY (~1 min)
 
-The manifest CI attached is **unsigned**. The updater checks an
-ed25519 signature over it against a public key compiled into the
-app; that signature is what a compromised GitHub account cannot
-forge, which is only true because the private key is not an
-Actions secret and never touches a runner. So this step is
-yours, and it happens on the draft, before publishing:
+CI attaches two files that are **unsigned**: `latest.json`, which
+the updater checks, and `packs.json`, which the language-pack download
+checks. Each is verified by the app against an ed25519 signature and a
+public key compiled into it; that signature is what a compromised
+GitHub account cannot forge, which is only true because the private key
+is not an Actions secret and never touches a runner. So this step is
+yours, and it happens on the draft, before publishing. **One command
+signs both**, so neither can be forgotten:
 
-**Run these from the repository root**, not from `/tmp`. Both tools
-need it: `gh` infers the repository from the git remote, and
-`cargo xtask` is an alias defined in this repo's `.cargo/config.toml`
-— outside it, cargo reports `no such command: xtask`. The manifest
-itself goes to `/tmp` so it can never be committed by accident.
+**Run it from the repository root**: `gh` infers the repository from the
+git remote, and `cargo xtask` is an alias defined in this repo's
+`.cargo/config.toml` — outside it, cargo reports `no such command:
+xtask`. The files go to a temporary directory so they can never be
+committed by accident.
 
 ```bash
 cd /path/to/poltertype
-gh release download v0.2.1 --pattern latest.json --dir /tmp --clobber
-cargo xtask manifest sign /tmp/latest.json --key ~/.config/poltertype-signing/release.key
-gh release upload v0.2.1 /tmp/latest.json --clobber
+cargo xtask release sign v0.2.1 --key ~/.config/poltertype-signing/release.key
 ```
+
+It downloads `latest.json` and `packs.json` from the draft, signs both
+(either failing stops it before anything is uploaded), uploads them
+back and prints the two `curl … | grep -c '"signature"'` checks to run
+after publishing — each must print `1`. Skipping the step is not
+silent: an unsigned `latest.json` stops every update, an unsigned
+`packs.json` makes the app refuse every dictionary download. To sign
+one file by hand: `cargo xtask manifest sign` / `cargo xtask packs sign`.
 
 `sign` re-reads what it wrote and verifies it against the public
 key the app ships, so a mismatched key fails here rather than on
@@ -494,7 +507,7 @@ sees a signature it cannot check.
 When the run completes:
 
 * Open the draft on the [Releases page][releases].
-* Sign and re-upload `latest.json` (above).
+* Sign and re-upload `latest.json` and `packs.json` (above).
 * Edit the body if you want to add release notes (the auto-
   generated body is just the checksums).
 * Hit **Publish release**.
@@ -700,11 +713,9 @@ git push origin HEAD --tags
 # 6. Watch CI. It builds five installers into a DRAFT release.
 gh run watch
 
-# 7. SIGN THE MANIFEST — mandatory, and nothing fails if you skip
-#    it. Run from the repo root; see step 7 for why.
-gh release download "v$NEW" --pattern latest.json --dir /tmp --clobber
-cargo xtask manifest sign /tmp/latest.json --key ~/.config/poltertype-signing/release.key
-gh release upload "v$NEW" /tmp/latest.json --clobber
+# 7. SIGN THE MANIFESTS — mandatory: latest.json (updates) and packs.json
+#    (dictionary downloads), both in one command. Run from the repo root.
+cargo xtask release sign "v$NEW" --key ~/.config/poltertype-signing/release.key
 
 # 8. Sanity-check the artefacts, then publish. Publishing is what
 #    ships the update to every existing user — un-publishing does

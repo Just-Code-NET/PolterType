@@ -1,0 +1,60 @@
+# Layout mapping: አማርኛ (Amharic).
+#
+# Generated from xkb `et` (scripts/gen-layout-from-xkb.py) and keyed by
+# Win SC Set-1 scancode. Only the plain and shift levels are tracked; AltGr
+# characters are deliberately absent. Where a key is not listed it produces
+# nothing at those levels. If your keyboard differs, copy this file to
+# <config-dir>/poltertype/layouts/ and edit — a user TOML with the same id
+# wins over the bundled one.
+
+id     = "am-ET"
+name   = "አማርኛ"
+script = "Other"
+
+[keys]
+# Number row
+0x02 = { plain = "፩", shift = "፲" }
+0x03 = { plain = "፪", shift = "፳" }
+0x04 = { plain = "፫", shift = "፴" }
+0x05 = { plain = "፬", shift = "፵" }
+0x06 = { plain = "፭", shift = "፶" }
+0x07 = { plain = "፮", shift = "፷" }
+0x08 = { plain = "፯", shift = "፸" }
+0x09 = { plain = "፰", shift = "፹" }
+0x0A = { plain = "፱", shift = "፺" }
+0x0B = { plain = "፻", shift = "፼" }
+0x0C = { plain = "-", shift = "_" }
+0x0D = { plain = "=", shift = "+" }
+# Top letter row
+0x10 = { plain = "ቀ", shift = "ቐ" }
+0x11 = { plain = "ወ" }
+0x13 = { plain = "ረ" }
+0x14 = { plain = "ተ", shift = "ጠ" }
+0x15 = { plain = "የ" }
+0x19 = { plain = "ፐ", shift = "ጰ" }
+0x1A = { plain = "ፀ", shift = "ጸ" }
+0x1B = { plain = "ጨ", shift = "ኀ" }
+# Home row
+0x1F = { plain = "ሰ", shift = "ሠ" }
+0x20 = { plain = "ደ", shift = "ዸ" }
+0x21 = { plain = "ፈ" }
+0x22 = { plain = "ገ", shift = "ጘ" }
+0x23 = { plain = "ሀ", shift = "ሐ" }
+0x24 = { plain = "ጀ" }
+0x25 = { plain = "ከ", shift = "ኸ" }
+0x26 = { plain = "ለ" }
+0x27 = { plain = "።", shift = "፡" }
+0x28 = { plain = "፦", shift = "፥" }
+# Bottom row
+0x2C = { plain = "ዘ", shift = "ዠ" }
+0x2D = { plain = "አ", shift = "ዐ" }
+0x2E = { plain = "ቸ" }
+0x2F = { plain = "ሸ", shift = "ቨ" }
+0x30 = { plain = "በ" }
+0x31 = { plain = "ነ", shift = "ኘ" }
+0x32 = { plain = "መ" }
+0x33 = { plain = "፣" }
+0x34 = { plain = "፤" }
+0x35 = { plain = "፧", shift = "?" }
+# Extra key of the 105-key board, left of Z
+0x56 = { plain = "<", shift = ">" }

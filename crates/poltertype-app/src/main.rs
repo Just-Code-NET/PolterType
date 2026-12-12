@@ -28,8 +28,10 @@ mod consts;
 mod detectors;
 mod enums;
 mod hotkeys;
+mod language_offer;
 mod logging;
 mod noop_emitter;
+mod pack_fetch;
 mod plugins;
 mod settings_proc;
 mod suggest_popup;
@@ -95,6 +97,7 @@ fn main() -> Result<()> {
             // start, so the user lands on the one screen that helps.
             "--setup" => return settings_ui::run(true),
             "--about" => return settings_ui::run_on(settings_ui::Pane::About),
+            "--languages" => return settings_ui::run_on(settings_ui::Pane::Languages),
             "--plugins" => {
                 return settings_ui::run_on(settings_ui::Pane::Plugins);
             }
@@ -254,6 +257,7 @@ fn main() -> Result<()> {
         }
     };
 
+    let pack_roots = poltertype_core::languages::pack_roots(&data_dir);
     let user_wordlist_dir = poltertype_core::layouts::user_wordlist_dir();
     let user_layout_dir = poltertype_core::layouts::user_layout_dir();
     let layouts = Arc::new(
@@ -263,6 +267,7 @@ fn main() -> Result<()> {
             user_layout_dir: user_layout_dir.as_deref(),
             user_wordlist_dir: user_wordlist_dir.as_deref(),
             os_keymaps: Some(&os_keymaps),
+            pack_roots: &pack_roots,
         })
         .context("load layout DB")?,
     );
@@ -718,6 +723,22 @@ fn main() -> Result<()> {
         engine_cmd_tx.clone(),
     )?;
 
+    // Only English ships in the installer: fetch what the OS keyboards
+    // lack. An unknown OS list means no keyboards, never "all of them".
+    let ignored = settings.snapshot().languages.ignored;
+    let keyboards: Vec<LayoutId> = active_os_layouts
+        .iter()
+        .flatten()
+        .filter(|id| !ignored.contains(id))
+        .cloned()
+        .collect();
+    pack_fetch::start(
+        keyboards,
+        data_dir.clone(),
+        settings.snapshot().updates.enabled,
+        event_loop.create_proxy(),
+    )?;
+
     if !profile_dict_cache.read().is_empty() {
         spawn_profile_watcher(
             Arc::clone(&focus_tracker),
@@ -796,6 +817,42 @@ fn main() -> Result<()> {
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
+            Event::UserEvent(UserEvent::PacksUnavailable(stems)) => {
+                // Once per dictionary, and not over the Setup window,
+                // which is what the user needs first.
+                let offered = settings_for_loop.snapshot().languages.offered;
+                let fresh: Vec<String> = stems
+                    .into_iter()
+                    .filter(|stem| !offered.contains(stem))
+                    .collect();
+                if !fresh.is_empty() && setup_alert != Some(InputAlert::NoCorrections) {
+                    info!(?fresh, "asking about dictionaries that were not fetched");
+                    spawn_languages_ui(SettingsCloseDeps {
+                        settings: Arc::clone(&settings_for_loop),
+                        layouts: Arc::clone(&layouts),
+                        data_dir: data_dir.clone(),
+                        user_wordlist_dir: user_wordlist_dir.clone(),
+                        dict_reload_handle: dict_reload_handle.handle(),
+                        profile_dict_cache: Arc::clone(&profile_dict_cache),
+                        profile_force_reapply: Arc::clone(&profile_force_reapply),
+                        reload_tx: cmd_tx_for_loop.clone(),
+                        proxy: settings_proxy.clone(),
+                    });
+                    if let Err(e) = settings_for_loop.update(|s| s.languages.offered.extend(fresh))
+                    {
+                        warn!(?e, "could not record the dictionary offer");
+                    }
+                }
+            }
+            Event::UserEvent(UserEvent::PacksChanged) => {
+                // Dictionaries came or went while we run: rebuild the
+                // set the engine reads, no restart.
+                let loaded = reload_user_dictionaries(&dict_reload_handle, &layouts, &data_dir);
+                info!(
+                    dicts = loaded,
+                    "language packs changed; dictionaries reloaded"
+                );
+            }
             Event::UserEvent(UserEvent::SettingsChanged) => {
                 // The interface language, which the menu cannot re-read
                 // on its own: these words were written when it was
@@ -1046,6 +1103,7 @@ fn main() -> Result<()> {
                     accept_modifiers,
                     function_keys,
                     arrows,
+                    enter_held,
                 } => {
                     shown_popup = Some(show_suggestion_popup(
                         popup.as_ref(),
@@ -1059,6 +1117,7 @@ fn main() -> Result<()> {
                             accept_modifiers,
                             function_keys,
                             arrows,
+                            enter_held,
                         },
                     ));
                 }

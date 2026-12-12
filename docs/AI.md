@@ -165,8 +165,10 @@ takes effect on the next restart without editing the entry.
 
 ## What the updater has to do with this: nothing
 
-The app has had exactly one network capability since v0.4.0 — the
-updater, which fetches a release manifest from GitHub. It is a
+The app has had one network capability since v0.4.0 — the updater, which
+fetches a release manifest from GitHub — and gained a second in 0.42.0,
+the language-pack download, which fetches a dictionary from the same
+releases when the user presses a button. It is a
 different crate, a different HTTP client (`ureq`), and no user text
 goes near it.
 

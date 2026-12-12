@@ -19,6 +19,13 @@ pub(crate) enum UserEvent {
     /// grabs live there and are not `Send`; whoever sends this has
     /// already reloaded the store.
     SettingsChanged,
+    /// A language pack was installed or removed by the Settings window.
+    /// The event loop owns the dictionary handle, so it does the reload.
+    PacksChanged,
+    /// Dictionaries the keyboards need could not be fetched by itself —
+    /// downloads are off, or GitHub stays out of reach — so the user is
+    /// shown where the buttons are.
+    PacksUnavailable(Vec<String>),
     /// Time to re-ask every plug-in what state it is in, so the tray
     /// reflects a change made somewhere else — from the command line,
     /// or an authority that expired on its own.

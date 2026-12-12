@@ -307,6 +307,8 @@ mod engine_integration_tests {
         /// What the engine would have played. Nothing drains it, so a
         /// test reads the whole run at once.
         audio_rx: Receiver<crate::audio::AudioCmd>,
+        /// The gate the engine was built with, to read what it claimed.
+        gate: poltertype_input::KeyGate,
     }
 
     impl Harness {
@@ -463,6 +465,7 @@ mod engine_integration_tests {
                 .expect("bundled layouts load"),
             );
             let emitter = Arc::new(emitter);
+            let gate_probe = key_gate.clone();
             let mut switcher = MockSwitcher::new(active_layouts[0], &active_layouts);
             switcher.fail_switch = fail_switch;
             let switcher = Arc::new(switcher);
@@ -502,6 +505,7 @@ mod engine_integration_tests {
                 switcher,
                 engine_thread,
                 audio_rx,
+                gate: gate_probe,
             }
         }
 
@@ -5651,6 +5655,229 @@ mod engine_integration_tests {
             "a switch by hand inside a word must still read as one"
         );
     }
+
+    // ─── Enter guard ─────────────────────────────────────────────────
+
+    const GUARD_ENTER: u32 = 0x1C;
+
+    /// A backend that can claim keys, a detector that always wants the
+    /// other layout, and `enter_guard` set to `mode`.
+    fn guard_harness(mode: &'static str) -> Harness {
+        Harness::start_gated(
+            60_000,
+            MockEmitter::default(),
+            false,
+            None,
+            None,
+            None,
+            move |s| s.engine.enter_guard = mode.into(),
+            None,
+            poltertype_input::KeyGate::claiming_without_listener(),
+            ["en-US", "uk-UA"],
+        )
+    }
+
+    fn enter_claimed(h: &Harness) -> bool {
+        h.settle();
+        h.gate
+            .claimed_keys()
+            .contains(poltertype_input::ClaimKey::Enter)
+    }
+
+    #[test]
+    fn the_enter_is_claimed_only_while_the_word_under_the_caret_looks_wrong() {
+        let h = guard_harness("ask");
+        assert!(!enter_claimed(&h), "nothing typed, nothing to guard");
+        type_word(&h, &HWLLO);
+        assert!(enter_claimed(&h), "a wrong-looking word claims the Enter");
+        h.tap(SPACE);
+        assert!(
+            !enter_claimed(&h),
+            "once the word is closed the engine has already judged it"
+        );
+        let _ = h.stop();
+    }
+
+    #[test]
+    fn off_claims_nothing() {
+        let h = guard_harness("off");
+        type_word(&h, &HWLLO);
+        assert!(!enter_claimed(&h));
+        let _ = h.stop();
+    }
+
+    #[test]
+    fn without_a_listener_that_can_claim_nothing_is_armed() {
+        let h = Harness::start_gated(
+            60_000,
+            MockEmitter::default(),
+            false,
+            None,
+            None,
+            None,
+            |s| s.engine.enter_guard = "ask".into(),
+            None,
+            poltertype_input::KeyGate::disabled(),
+            ["en-US", "uk-UA"],
+        );
+        type_word(&h, &HWLLO);
+        assert!(!enter_claimed(&h));
+        let _ = h.stop();
+    }
+
+    #[test]
+    fn ask_keeps_the_enter_back_and_offers_the_fix() {
+        let h = guard_harness("ask");
+        type_word(&h, &HWLLO);
+        h.settle();
+        h.claimed_tap(GUARD_ENTER);
+        let ev = h.wait_for(|e| matches!(e, SwitcherEvent::SuggestionsReady { .. }));
+        let SwitcherEvent::SuggestionsReady {
+            original,
+            entries,
+            enter_held,
+            ..
+        } = ev
+        else {
+            unreachable!()
+        };
+        assert!(enter_held);
+        assert_eq!(original, "hwllo");
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].switch_to, Some(LayoutId::from("uk-UA")));
+        assert!(
+            !enter_claimed(&h),
+            "the Enter pressed next must reach the application"
+        );
+        let (ops, _) = h.stop();
+        assert!(ops.is_empty(), "holding an Enter types nothing: {ops:?}");
+    }
+
+    #[test]
+    fn a_second_enter_sends_the_line_as_typed() {
+        let h = guard_harness("ask");
+        type_word(&h, &HWLLO);
+        h.settle();
+        h.claimed_tap(GUARD_ENTER);
+        let _ = h.wait_for(|e| matches!(e, SwitcherEvent::SuggestionsReady { .. }));
+        h.tap(GUARD_ENTER);
+        let _ = h.wait_for(|e| matches!(e, SwitcherEvent::SuggestionsDismissed { .. }));
+        let (ops, _) = h.stop();
+        assert!(ops.is_empty(), "the engine stays out of the way: {ops:?}");
+    }
+
+    #[test]
+    fn typing_on_withdraws_the_offer_and_judges_the_longer_word_afresh() {
+        let h = guard_harness("ask");
+        type_word(&h, &HWLLO);
+        h.settle();
+        h.claimed_tap(GUARD_ENTER);
+        let _ = h.wait_for(|e| matches!(e, SwitcherEvent::SuggestionsReady { .. }));
+        h.tap(0x1E);
+        let _ = h.wait_for(|e| matches!(e, SwitcherEvent::SuggestionsDismissed { .. }));
+        assert!(
+            enter_claimed(&h),
+            "a changed word is a new word: its Enter is guarded again"
+        );
+        let _ = h.stop();
+    }
+
+    #[test]
+    fn accepting_the_offer_converts_the_word_under_the_caret() {
+        let h = guard_harness("ask");
+        type_word(&h, &HWLLO);
+        h.settle();
+        h.claimed_tap(GUARD_ENTER);
+        let generation = match h.wait_for(|e| matches!(e, SwitcherEvent::SuggestionsReady { .. })) {
+            SwitcherEvent::SuggestionsReady { generation, .. } => generation,
+            _ => unreachable!(),
+        };
+        h.cmd_tx
+            .send(EngineCommand::AcceptSuggestion {
+                generation,
+                index: 0,
+                from_pointer: false,
+            })
+            .expect("engine alive");
+        h.settle();
+        let (ops, _) = h.stop();
+        assert_eq!(
+            ops,
+            vec![EmitOp::Backspaces(5), EmitOp::Keys(HWLLO.to_vec())],
+            "five keys out, the same five back under the other layout — no Enter, no separator"
+        );
+    }
+
+    /// The accept chord's own `Ctrl` and `Shift` arrive before its digit
+    /// and must not take the offer down with them.
+    #[test]
+    fn the_accept_chord_converts_the_word_the_enter_was_held_for() {
+        let h = guard_harness("ask");
+        type_word(&h, &HWLLO);
+        h.settle();
+        h.claimed_tap(GUARD_ENTER);
+        let _ = h.wait_for(|e| matches!(e, SwitcherEvent::SuggestionsReady { .. }));
+        let ctrl = poltertype_types::Modifiers {
+            control: true,
+            ..poltertype_types::Modifiers::NONE
+        };
+        let ctrl_shift = poltertype_types::Modifiers {
+            shift: true,
+            ..ctrl
+        };
+        h.key_mods(0x1D, KeyDirection::Press, ctrl);
+        h.key_mods(0x2A, KeyDirection::Press, ctrl_shift);
+        h.claimed_tap_mods(0x02, ctrl_shift);
+        release_ctrl_shift(&h);
+        h.settle();
+        let (ops, _) = h.stop();
+        assert_eq!(
+            ops,
+            vec![EmitOp::Backspaces(5), EmitOp::Keys(HWLLO.to_vec())]
+        );
+    }
+
+    #[test]
+    fn fix_converts_at_once_and_asks_nothing() {
+        let h = guard_harness("fix");
+        type_word(&h, &HWLLO);
+        h.settle();
+        h.claimed_tap(GUARD_ENTER);
+        h.settle();
+        let (ops, events) = h.stop();
+        assert_eq!(
+            ops,
+            vec![EmitOp::Backspaces(5), EmitOp::Keys(HWLLO.to_vec())]
+        );
+        assert!(
+            !events
+                .iter()
+                .any(|e| matches!(e, SwitcherEvent::SuggestionsReady { .. })),
+            "fix mode shows no tooltip"
+        );
+    }
+
+    #[test]
+    fn a_word_the_user_whitelisted_is_never_guarded() {
+        let h = Harness::start_gated(
+            60_000,
+            MockEmitter::default(),
+            false,
+            None,
+            None,
+            None,
+            |s| {
+                s.engine.enter_guard = "ask".into();
+                s.exceptions.word_whitelist = vec!["hwllo".into()];
+            },
+            None,
+            poltertype_input::KeyGate::claiming_without_listener(),
+            ["en-US", "uk-UA"],
+        );
+        type_word(&h, &HWLLO);
+        assert!(!enter_claimed(&h));
+        let _ = h.stop();
+    }
 }
 
 mod boundary_tests {
@@ -5826,7 +6053,16 @@ mod code_check_render_tests {
     /// snake_case heuristic stops firing on real code.
     #[test]
     fn keeps_genuine_underscore() {
-        let db = LayoutDb::load_embedded();
+        // Two layouts, not all sixty: the cleanup asks "a letter in any
+        // loaded layout", and with Devanagari or Persian loaded the shifted
+        // 0x0C is a letter somewhere. In production only the layouts the
+        // user has enabled are loaded.
+        let active = [LayoutId::from("en-US"), LayoutId::from("uk-UA")];
+        let db = LayoutDb::load(crate::layouts::LoadOptions {
+            active_filter: Some(&active),
+            ..Default::default()
+        })
+        .expect("load two layouts");
         let en = LayoutId::from("en-US");
         // `foo_bar` scancodes under en-US.
         let keys = vec![
@@ -5953,7 +6189,13 @@ mod boundary_key_tests {
     #[test]
     fn every_bundled_layout_can_type_a_full_stop_and_a_comma() {
         let db = LayoutDb::load_embedded();
+        // Their full stop or comma is a script-specific mark (Ethiopic `።`,
+        // Arabic `،`, Armenian `։`), not the ASCII one.
+        let own_punctuation = ["am-ET", "fa-IR", "hy-AM"];
         for (id, mapping) in db.iter() {
+            if own_punctuation.contains(&id.as_str()) {
+                continue;
+            }
             for ch in ['.', ','] {
                 assert!(
                     mapping.key_for_char(ch).is_some(),

@@ -1,7 +1,7 @@
 //! Upstream dictionary source URLs.
 
 use crate::enums::ExpandMode;
-use crate::types::{Extras, HunspellSource};
+use crate::types::{Extras, FrequencySource, HunspellSource, WikiSource};
 
 pub(crate) const EN_URL: &str =
     "https://raw.githubusercontent.com/dwyl/english-words/master/words_alpha.txt";
@@ -164,6 +164,296 @@ pub(crate) const HUNSPELL_SOURCES: &[HunspellSource] = &[
         expand: ExpandMode::Full,
         extras: NO_EXTRAS,
     },
+    // The language packs (`download = true` in the catalog). Most come from
+    // LibreOffice; Welsh, Basque, Irish, Armenian, Georgian and Macedonian
+    // from wooorm/dictionaries, which republishes each upstream under its
+    // own licence. Finnish, Maltese, Kazakh, Azerbaijani, Amharic and Zulu
+    // have no Hunspell source in either, and ship a layout only.
+    HunspellSource {
+        base: "nl_NL",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/nl_NL/nl_NL.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/nl_NL/nl_NL.aff",
+        output: "nl_nl.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "sv_SE",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sv_SE/dictionaries/sv_SE.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sv_SE/dictionaries/sv_SE.aff",
+        output: "sv_se.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "da_DK",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/da_DK/da_DK.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/da_DK/da_DK.aff",
+        output: "da_dk.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "nb_NO",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/no/nb_NO.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/no/nb_NO.aff",
+        output: "nb_no.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "ro_RO",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/ro/ro_RO.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/ro/ro_RO.aff",
+        output: "ro_ro.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "sk_SK",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sk_SK/sk_SK.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sk_SK/sk_SK.aff",
+        output: "sk_sk.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "sl_SI",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sl_SI/sl_SI.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sl_SI/sl_SI.aff",
+        output: "sl_si.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "hr_HR",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/hr_HR/hr_HR.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/hr_HR/hr_HR.aff",
+        output: "hr_hr.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "sr",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sr/sr.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sr/sr.aff",
+        output: "sr_rs.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "lt_LT",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/lt_LT/lt.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/lt_LT/lt.aff",
+        output: "lt_lt.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "lv_LV",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/lv_LV/lv_LV.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/lv_LV/lv_LV.aff",
+        output: "lv_lv.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "et_EE",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/et_EE/et_EE.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/et_EE/et_EE.aff",
+        output: "et_ee.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    // `StemsOnly`: Full expansion is 30 million forms from 232k stems — a
+    // pack of hundreds of MB, and a build script that holds them all in
+    // memory twice. The stems keep Galician recognisable at a fraction.
+    HunspellSource {
+        base: "gl_ES",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/gl/gl_ES.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/gl/gl_ES.aff",
+        output: "gl_es.txt.gz",
+        expand: ExpandMode::StemsOnly,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "is",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/is/is.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/is/is.aff",
+        output: "is_is.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "sq_AL",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sq_AL/sq_AL.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sq_AL/sq_AL.aff",
+        output: "sq_al.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "bs_BA",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/bs_BA/bs_BA.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/bs_BA/bs_BA.aff",
+        output: "bs_ba.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "af_ZA",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/af_ZA/af_ZA.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/af_ZA/af_ZA.aff",
+        output: "af_za.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "vi_VN",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/vi/vi_VN.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/vi/vi_VN.aff",
+        output: "vi_vn.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "ca",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/ca/dictionaries/ca.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/ca/dictionaries/ca.aff",
+        output: "ca_es.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "be-official",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/be_BY/be-official.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/be_BY/be-official.aff",
+        output: "be_by.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "fa-IR",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/fa_IR/fa-IR.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/fa_IR/fa-IR.aff",
+        output: "fa_ir.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    // `StemsOnly`, plus the frequency supplement below: with its `AF` table
+    // read, `Full` chains case endings after possessives after plurals
+    // without end (stopped at 14 GB), and even one layer of affixes is tens
+    // of millions of forms — a pack of tens of megabytes for one language.
+    HunspellSource {
+        base: "hu_HU",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/hu_HU/hu_HU.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/hu_HU/hu_HU.aff",
+        output: "hu_hu.txt.gz",
+        expand: ExpandMode::StemsOnly,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "hi_IN",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/hi_IN/hi_IN.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/hi_IN/hi_IN.aff",
+        output: "hi_in.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "id_ID",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/id/id_ID.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/id/id_ID.aff",
+        output: "id_id.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    // `StemsOnly`: the Mongolian affix table does not terminate in any
+    // useful time under `Full` — the run was killed after ten minutes.
+    HunspellSource {
+        base: "mn_MN",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/mn_MN/mn_MN.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/mn_MN/mn_MN.aff",
+        output: "mn_mn.txt.gz",
+        expand: ExpandMode::StemsOnly,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "sw_TZ",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sw_TZ/sw_TZ.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/sw_TZ/sw_TZ.aff",
+        output: "sw_ke.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "th_TH",
+        dic: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/th_TH/th_TH.dic",
+        aff: "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/th_TH/th_TH.aff",
+        output: "th_th.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "wooorm-cy",
+        dic: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/cy/index.dic",
+        aff: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/cy/index.aff",
+        output: "cy_gb.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    // `StemsOnly`: Basque affixes chain without bound; `Full` passed 16 GB of
+    // RAM and was stopped.
+    HunspellSource {
+        base: "wooorm-eu",
+        dic: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/eu/index.dic",
+        aff: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/eu/index.aff",
+        output: "eu_es.txt.gz",
+        expand: ExpandMode::StemsOnly,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "wooorm-ga",
+        dic: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/ga/index.dic",
+        aff: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/ga/index.aff",
+        output: "ga_ie.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "wooorm-hy",
+        dic: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/hy/index.dic",
+        aff: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/hy/index.aff",
+        output: "hy_am.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "wooorm-ka",
+        dic: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/ka/index.dic",
+        aff: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/ka/index.aff",
+        output: "ka_ge.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    HunspellSource {
+        base: "wooorm-mk",
+        dic: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/mk/index.dic",
+        aff: "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/mk/index.aff",
+        output: "mk_mk.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
+    // Azerbaijani: mozillaz/spellchecker (MPL-2.0), wordlist from
+    // azerdict.com. LibreOffice has no Azerbaijani dictionary.
+    HunspellSource {
+        base: "mozillaz-az",
+        dic: "https://raw.githubusercontent.com/mozillaz/spellchecker/master/dictionaries/az.dic",
+        aff: "https://raw.githubusercontent.com/mozillaz/spellchecker/master/dictionaries/az.aff",
+        output: "az_az.txt.gz",
+        expand: ExpandMode::Full,
+        extras: NO_EXTRAS,
+    },
 ];
 
 /// ISO-8859-2 (Latin-2) high half, `0xA0..=0xFF` → Unicode. Generated
@@ -199,4 +489,95 @@ pub(crate) const GREEK_HIGH: [char; 96] = [
     '\u{03B8}', '\u{03B9}', '\u{03BA}', '\u{03BB}', '\u{03BC}', '\u{03BD}', '\u{03BE}', '\u{03BF}',
     '\u{03C0}', '\u{03C1}', '\u{03C2}', '\u{03C3}', '\u{03C4}', '\u{03C5}', '\u{03C6}', '\u{03C7}',
     '\u{03C8}', '\u{03C9}', '\u{03CA}', '\u{03CB}', '\u{03CC}', '\u{03CD}', '\u{03CE}', '\u{FFFD}',
+];
+
+/// Languages with no Hunspell source anywhere we looked. OpenSubtitles
+/// frequency lists (hermitdave/FrequencyWords, code MIT, data CC BY-SA 4.0)
+/// give them a plain wordlist: no inflection, so a form the corpus never saw
+/// is a miss, which is why the floor is low enough to keep rare real words.
+pub(crate) const FREQUENCY_SOURCES: &[FrequencySource] = &[
+    FrequencySource {
+        output: "fi_fi.txt.gz",
+        url: "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/fi/fi_full.txt",
+        min_count: 5,
+        supplement: false,
+    },
+    FrequencySource {
+        output: "kk_kz.txt.gz",
+        url: "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/kk/kk_full.txt",
+        min_count: 1,
+        supplement: false,
+    },
+];
+
+/// Frequency lists that **add to** a dictionary Hunspell already produced:
+/// Hunspell leaves out closed-class and modern words (hu `hogy`, nl `zijn`)
+/// that a corpus has by the million. The floors are high on purpose — this
+/// is for the words everyone writes, not for the tail where subtitle typos
+/// live.
+pub(crate) const SUPPLEMENT_SOURCES: &[FrequencySource] = &[
+    FrequencySource {
+        output: "hu_hu.txt.gz",
+        url: "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/hu/hu_full.txt",
+        min_count: 5,
+        supplement: true,
+    },
+    FrequencySource {
+        output: "nl_nl.txt.gz",
+        url: "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/nl/nl_full.txt",
+        min_count: 100,
+        supplement: true,
+    },
+    FrequencySource {
+        output: "et_ee.txt.gz",
+        url: "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/et/et_full.txt",
+        min_count: 100,
+        supplement: true,
+    },
+    FrequencySource {
+        output: "gl_es.txt.gz",
+        url: "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/gl/gl_full.txt",
+        min_count: 10,
+        supplement: true,
+    },
+    FrequencySource {
+        output: "eu_es.txt.gz",
+        url: "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/eu/eu_full.txt",
+        min_count: 10,
+        supplement: true,
+    },
+];
+
+/// Languages with neither a dictionary nor a frequency list, counted out of
+/// their own Wikipedia (CC BY-SA 4.0). Weak by construction — see
+/// `wikipedia.rs` — and better than judging every word by its shape.
+pub(crate) const WIKI_SOURCES: &[WikiSource] = &[
+    WikiSource {
+        output: "mt_mt.txt.gz",
+        url: "https://dumps.wikimedia.org/mtwiki/latest/mtwiki-latest-pages-articles.xml.bz2",
+        min_count: 3,
+        ethiopic_only: false,
+        supplement: false,
+    },
+    WikiSource {
+        output: "am_et.txt.gz",
+        url: "https://dumps.wikimedia.org/amwiki/latest/amwiki-latest-pages-articles.xml.bz2",
+        min_count: 3,
+        ethiopic_only: true,
+        supplement: false,
+    },
+    WikiSource {
+        output: "zu_za.txt.gz",
+        url: "https://dumps.wikimedia.org/zuwiki/latest/zuwiki-latest-pages-articles.xml.bz2",
+        min_count: 3,
+        ethiopic_only: false,
+        supplement: false,
+    },
+    WikiSource {
+        output: "mn_mn.txt.gz",
+        url: "https://dumps.wikimedia.org/mnwiki/latest/mnwiki-latest-pages-articles.xml.bz2",
+        min_count: 8,
+        ethiopic_only: false,
+        supplement: true,
+    },
 ];

@@ -32,6 +32,18 @@ impl SwitcherEngine {
         let lost = {
             let mut slot = self.pending_suggestion.lock();
             let Some(p) = slot.as_mut() else { return };
+            // An Enter-guard offer sits on a word with no separator
+            // after it: anything typed next changes the word, or sends
+            // it.
+            // Not the modifiers of its own accept chord, though: they
+            // arrive as keys that change nothing.
+            if p.in_progress {
+                if matches!(kind, KeyKind::Word | KeyKind::Boundary | KeyKind::Backspace) {
+                    drop(slot);
+                    self.dismiss_suggestions(None);
+                }
+                return;
+            }
             match kind {
                 // The trail already holds the word's own separator, so
                 // this Enter or Tab comes later: the line may be sent,

@@ -4,6 +4,81 @@ All notable changes to PolterType are recorded here. The format is
 loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [0.42.0] — a line typed in the wrong layout is held before it is sent
+
+### Added
+
+- **Enter protection** (`[engine] enter_guard`, General pane). You type a
+  whole line in the wrong layout and hit Enter: the message is already
+  gone. With `"ask"` the Enter is kept back while the last word of the
+  line reads as the wrong layout, and the tooltip offers the converted
+  word — click it, or press its accept keys; Enter pressed again sends
+  the line as it stands. With `"fix"` the word is converted at once and
+  the next Enter sends the corrected line. Off by default. Shift+Enter
+  and Ctrl+Enter are never held, and words on the whitelist, in
+  disabled apps or shaped like code are left alone. It needs a listener
+  that can keep one key from the application — the same as the
+  tooltip's arrow navigation: Windows, X11, and macOS with
+  `[engine] hold_keys`. On Wayland the Enter goes through and the
+  Settings pane says so.
+- **46 more keyboard layouts**: most of Europe (Dutch, Swedish, Danish,
+  Norwegian, Finnish, Icelandic, Romanian, Hungarian, Slovak, Slovenian,
+  Croatian, Serbian, Bosnian, Macedonian, Albanian, Lithuanian, Latvian,
+  Estonian, Belarusian, Catalan, Galician, Basque, Irish, Welsh, Maltese,
+  Georgian, Armenian, Azerbaijani, Swiss and Belgian German/French/Dutch),
+  Canada (French, English), Latin America (Spanish), Africa (Afrikaans,
+  Zulu, Swahili, Amharic) and parts of Asia (Persian, Kazakh, Mongolian,
+  Hindi, Thai, Vietnamese, Indonesian). Regional keyboards of a language
+  that already has a dictionary reuse it.
+- **Dictionaries are downloaded, not shipped — every one but English,
+  on every platform.** The installers carry all keyboard layouts and the
+  English dictionary and nothing else, so they are a fraction of their
+  former size. Settings → Languages lists your keyboards with the state of
+  each dictionary and a *Download* button, and *All languages* lists the
+  whole catalog by region with a search box. A dictionary is about 1–3 MB,
+  comes from this project's GitHub release, is checked against a signed
+  index and a SHA-256, and is picked up by the running app without a
+  restart. The first time the app starts with a keyboard that has no
+  dictionary — a fresh install, or an update from a version that still
+  bundled them — it opens Languages once and offers them; nothing is
+  downloaded until you press a button, and *Remove* takes one away again.
+  This replaces a language page in the Windows installer, which the
+  AppImage and the macOS bundle could not have had: the same "defaults to
+  the languages of your system" now happens in the app, everywhere. Every
+  one of the 63 languages has a dictionary; Finnish and Kazakh come from
+  frequency lists, Maltese, Amharic and Zulu from their own Wikipedia, and
+  Galician, Mongolian, Basque and Hungarian are stems plus a count list —
+  they recognise fewer forms than a full inflecting dictionary. See
+  `docs/LANGUAGE_PACKS.md`.
+- `data/languages.toml`, the one catalog of languages: `build.rs`, the
+  installer, `xtask` and the tests all read it, so adding a language is a
+  catalog row plus its layout file.
+
+### Fixed
+
+- **Dictionaries lost most of their function words.** The Hunspell reader
+  treated the morphological fields after a tab or space as part of the word,
+  so Icelandic `og`, `við` and Hungarian `hogy` never reached the list, and
+  a flag number glued to the tab could switch on affixes the word never
+  had. It also now reads `AF` alias tables (Hungarian, Arabic) and keeps
+  8-bit flag bytes distinct instead of merging them.
+- On Linux, Swiss French (`ch(fr)`), Catalan (`es(cat)`) and Canadian
+  English (`ca(eng)`) are recognised by their variant on X11, GNOME,
+  Cinnamon and IBus instead of arriving as their base layout.
+- Persian: the zero-width joiner keys are now in the layout.
+
+### Changed
+
+- **PolterType now makes two kinds of network request**, both plain
+  downloads from this project's GitHub releases: the update check, and a
+  language dictionary when you ask for one. Neither sends anything about
+  you. README, `docs/CODE_SIGNING.md` and `docs/AI.md` say so.
+- Release process: `release.yml` builds the language packs and an
+  unsigned `packs.json`; `cargo xtask release sign vX.Y.Z` now signs it and
+  `latest.json` together, and `docs/RELEASING.md` has that as the one
+  signing step. An unsigned `packs.json` makes the app offer no
+  dictionaries.
+
 ## [0.41.2] — a word typed as the layout flips is typed again
 
 ### Fixed

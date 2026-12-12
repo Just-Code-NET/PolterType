@@ -152,15 +152,26 @@ pub fn load(dir: &Path) -> Result<Option<DiscoveredExtension>, PluginError> {
 /// constant rather than a `cfg`, so this crate keeps its zero platform
 /// conditionals.
 pub(crate) fn exe_in(dir: &Path, name: &str) -> Option<PathBuf> {
-    let plain = dir.join(name);
-    if plain.is_file() {
+    let candidate = |path: PathBuf| -> Option<PathBuf> {
+        let Ok(meta) = std::fs::metadata(&path) else {
+            return None;
+        };
+        if !meta.is_file() || meta.len() == 0 {
+            return None;
+        }
+        // A damaged dentry can still pass `is_file()` while every open
+        // returns `EINVAL`, which is what a tray spammed every fifteen
+        // seconds looks like from here.
+        std::fs::File::open(&path).ok()?;
+        Some(path)
+    };
+    if let Some(plain) = candidate(dir.join(name)) {
         return Some(plain);
     }
     if std::env::consts::EXE_SUFFIX.is_empty() {
         return None;
     }
-    let suffixed = dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
-    suffixed.is_file().then_some(suffixed)
+    candidate(dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX)))
 }
 
 /// Where the program actually is: installed under `bin/`, or built by

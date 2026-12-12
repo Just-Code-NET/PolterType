@@ -1,7 +1,7 @@
 # PolterType — Project Plan
 
 > A living roadmap. Updated as implementation proceeds.
-> Created: 2026-05-02. Last updated: 2026-11-30 (v0.41.2).
+> Created: 2026-05-02. Last updated: 2026-11-30 (v0.42.0).
 
 > **How to read this document.** This is a **plan**, not a description
 > of the implementation: wherever the code has diverged from the
@@ -392,6 +392,10 @@ replay_speed = "normal"          # "normal" | "fast" | "instant" — how
                                  # remappers (keyd) need; faster risks
                                  # dropped keystrokes on such a stack.
                                  # Applies to the next correction
+enter_guard = "off"              # "off" | "ask" | "fix" — keep an Enter
+                                 # from sending a line whose last word
+                                 # reads as the wrong layout; needs a
+                                 # listener that can claim a key
 
 [exceptions]
 # EMPTY by default, deliberately — see DECISIONS.md, "Reversed: no
@@ -891,7 +895,7 @@ Levels:
 
 ## 10. Roadmap
 
-> **Status as of v0.41.2 (2026-11-30).** Phases 0–8 are, in their core
+> **Status as of v0.42.0 (2026-11-30).** Phases 0–8 are, in their core
 > parts, complete and shipped; `CHANGELOG.md` is the release-by-release
 > record and does not need repeating here. Items that are **not** done
 > are deliberately left as

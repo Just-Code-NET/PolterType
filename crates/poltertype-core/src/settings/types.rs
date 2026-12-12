@@ -170,6 +170,11 @@ pub struct LanguageSettings {
     /// them enabled.
     #[serde(default)]
     pub ignored: Vec<LayoutId>,
+    /// Dictionary stems the app has already offered to download, so the
+    /// Languages pane opens once for a missing dictionary and not at every
+    /// start. Written by the app; deleting an entry offers it again.
+    #[serde(default)]
+    pub offered: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -216,6 +221,15 @@ pub struct EngineSettings {
     ///
     /// Applies to the next correction, not the next start.
     pub replay_speed: String,
+    /// `"off"`, `"ask"` or `"fix"`, see [`EnterGuard`](super::EnterGuard):
+    /// keep an Enter from sending a line whose last word looks like it
+    /// was typed in the wrong layout.
+    ///
+    /// Needs a listener that can keep one key from the application —
+    /// the same capability as `[suggestions].navigation`: Windows, macOS
+    /// with `hold_keys`, and Linux/X11. Elsewhere the Enter goes through
+    /// whatever this says.
+    pub enter_guard: String,
 }
 
 impl Default for EngineSettings {
@@ -229,6 +243,7 @@ impl Default for EngineSettings {
             suppress_for_all_caps: true,
             hold_keys: false,
             replay_speed: "normal".into(),
+            enter_guard: "off".into(),
         }
     }
 }

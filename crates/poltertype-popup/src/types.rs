@@ -52,6 +52,9 @@ pub struct PopupModel {
     /// The row the keyboard highlighted. Drawn like a hovered row; the
     /// app re-shows the model to move it.
     pub selected: Option<usize>,
+    /// A sentence the footer opens with, for an offer that needs
+    /// explaining — why the Enter the user just pressed did nothing.
+    pub notice: Option<String>,
 }
 
 /// One clickable row, in pixmap (device-pixel) coordinates.

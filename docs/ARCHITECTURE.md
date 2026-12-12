@@ -18,6 +18,7 @@ user.
 - [Choosing a layout backend on Linux](#choosing-a-layout-backend-on-linux)
 - [The correction path](#the-correction-path)
 - [Key gate: holding keystrokes back](#key-gate-holding-keystrokes-back)
+- [Enter guard: claiming a key before it is pressed](#enter-guard-claiming-a-key-before-it-is-pressed)
 - [Plug-ins](#plug-ins)
 
 Subsystems not listed here keep their reasoning in the module header,
@@ -295,6 +296,37 @@ the application and then fails to give them back is a regression, not
 a degradation. Keystrokes that are not characters (Backspace, arrows,
 Esc) translate to nothing in any layout and are dropped; that loss is
 bounded by one burst.
+
+## Enter guard: claiming a key before it is pressed
+
+`[engine] enter_guard` keeps an Enter from sending a line whose last
+word reads as the wrong layout. The listener that can keep one key
+from the application (`KeyGate::claim`: the Windows low-level hook,
+an X11 passive grab, a macOS tap with `hold_keys`) has to decide *in
+its callback*, where waiting for a verdict is forbidden — so the
+verdict comes first. `enter_guard.rs` re-judges the word under the
+caret after every event the run loop handles and claims Enter only
+while it looks wrong; an Enter that was not claimed is never touched,
+which makes every race fail towards the status quo.
+
+Three things the code depends on and a reader will not guess:
+
+- **A held Enter is never replayed.** The offer (or the conversion)
+  answers it, and the word it was held for is remembered as *spent* —
+  the user's next Enter is plain typing until the word's keys change.
+- **The claim is shared.** The tooltip's own claimed keys and the guard's
+  Enter are one set (`sync_claims`), because a claim replaces the one
+  before it.
+- **On X11 the grab that held the Enter delivers every key to us until
+  its release**, our Backspaces included. A conversion started at once
+  loses them, so `fix` sets the same trigger latch an accept by key
+  does and waits for the release. An offer made for a word with no
+  separator after it (`PendingSuggestion::in_progress`) is dismissed
+  only by keys that change the word or the line — its own accept chord
+  arrives as a `Ctrl` first.
+
+Reasoning and the alternative rejected: `DECISIONS.md`, 2026-11-30.
+Platform status: [KNOWN-GAPS.md](KNOWN-GAPS.md).
 
 ## Plug-ins
 

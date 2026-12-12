@@ -227,13 +227,16 @@ window closes the tray reloads settings automatically.
 ## Adding a new keyboard layout
 
 1. Drop a TOML into `data/layout-mappings/` named after the BCP-47
-   tag (`de_de.toml`, `kk_cyrl_kz.toml`, …). Use one of the existing
-   files as a template.
-2. Add the same stem to `LAYOUTS` in `crates/poltertype-core/build.rs` (so
-   build.rs copies it) AND to `BUNDLED_LAYOUT_STEMS` in
-   `crates/poltertype-core/src/layouts/consts.rs` (so the runtime considers it).
+   tag (`de_de.toml`, `kk_kz.toml`, …). Use one of the existing
+   files as a template, or generate it from xkb:
+   `python3 -I scripts/gen-layout-from-xkb.py <stem>`.
+2. Add one row for it to `data/languages.toml` (the language catalog:
+   build.rs, the installers and the tests all read it — no Rust list
+   to keep in step).
 3. Send a PR. No further Rust changes are required for the engine
    to start considering the new layout — the file is the contract.
+   Registering the id with the OS switchers is the one exception, see
+   `docs/ADDING_A_LANGUAGE.md` step 6.
 
 If your language has unusual vowels not covered by
 `derive_vowels()` in `crates/poltertype-core/src/layouts/helpers.rs`, extend that

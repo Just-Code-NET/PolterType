@@ -44,7 +44,7 @@ fn pretty_keymap_names_resolve_for_all_bundled_languages() {
         ("German", "de-DE"),
         ("French", "fr-FR"),
         ("Spanish", "es-ES"),
-        ("Spanish (Latin American)", "es-ES"),
+        ("Spanish (Latin American)", "es-MX"),
         ("Polish", "pl-PL"),
         ("Czech", "cs-CZ"),
         ("Greek", "el-GR"),
@@ -55,9 +55,14 @@ fn pretty_keymap_names_resolve_for_all_bundled_languages() {
         ("Portuguese", "pt-PT"),
         ("Portuguese (Brazil)", "pt-BR"),
         ("Arabic", "ar"),
-        // "Belarusian" contains the letters "us" — it must fall
-        // through as unknown, not resolve to en-US.
-        ("Belarusian", "Belarusian"),
+        // "Belarusian" contains the letters "us" — it must resolve to
+        // its own layout, not to en-US.
+        ("Belarusian", "be-BY"),
+        ("French (Canada)", "fr-CA"),
+        ("German (Switzerland)", "de-CH"),
+        ("Dutch", "nl-NL"),
+        ("Norwegian", "nb-NO"),
+        ("Esperanto", "Esperanto"),
     ] {
         assert_eq!(
             keymap_to_layout(name),

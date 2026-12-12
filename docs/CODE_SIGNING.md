@@ -199,9 +199,11 @@ their data; the short version:
 - **The word buffer is RAM-only and short-lived.** It is not persisted,
   not sent anywhere, and abandoned on an idle timeout.
 - **There is no telemetry, and never has been.**
-- **Exactly one network request exists in a default build:** the
-  updater fetching a release manifest from GitHub and, if there is a
-  newer version, the installer. It sends no body, no query string and
+- **Two kinds of network request exist in a default build, both to this
+  project's GitHub releases:** the updater fetching a release manifest
+  and, if there is a newer version, the installer; and, only on a button
+  press in Settings → Languages, a language pack (a dictionary,
+  checked against a signed index — `docs/LANGUAGE_PACKS.md`). It sends no body, no query string and
   no identifier; GitHub sees an IP and a User-Agent naming the version,
   as it would for any download. `[updates].enabled = false` switches it
   off entirely.

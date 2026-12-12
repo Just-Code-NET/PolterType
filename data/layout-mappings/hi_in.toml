@@ -1,0 +1,69 @@
+# Layout mapping: हिन्दी (Hindi).
+#
+# Generated from xkb `in` (scripts/gen-layout-from-xkb.py) and keyed by
+# Win SC Set-1 scancode. Only the plain and shift levels are tracked; AltGr
+# characters are deliberately absent. Where a key is not listed it produces
+# nothing at those levels. If your keyboard differs, copy this file to
+# <config-dir>/poltertype/layouts/ and edit — a user TOML with the same id
+# wins over the bundled one.
+
+id     = "hi-IN"
+name   = "हिन्दी"
+script = "Other"
+
+[keys]
+# Number row
+0x02 = { plain = "१", shift = "ऍ" }
+0x03 = { plain = "२", shift = "ॅ" }
+0x04 = { plain = "३", shift = "#" }
+0x05 = { plain = "४", shift = "$" }
+0x06 = { plain = "५", shift = "%" }
+0x07 = { plain = "६", shift = "^" }
+0x08 = { plain = "७", shift = "&" }
+0x09 = { plain = "८", shift = "*" }
+0x0A = { plain = "९", shift = "(" }
+0x0B = { plain = "०", shift = ")" }
+0x0C = { plain = "-", shift = "ः" }
+0x0D = { plain = "ृ", shift = "ऋ" }
+# Top letter row
+0x10 = { plain = "ौ", shift = "औ" }
+0x11 = { plain = "ै", shift = "ऐ" }
+0x12 = { plain = "ा", shift = "आ" }
+0x13 = { plain = "ी", shift = "ई" }
+0x14 = { plain = "ू", shift = "ऊ" }
+0x15 = { plain = "ब", shift = "भ" }
+0x16 = { plain = "ह", shift = "ङ" }
+0x17 = { plain = "ग", shift = "घ" }
+0x18 = { plain = "द", shift = "ध" }
+0x19 = { plain = "ज", shift = "झ" }
+0x1A = { plain = "ड", shift = "ढ" }
+0x1B = { plain = "़", shift = "ञ" }
+# Home row
+0x1E = { plain = "ो", shift = "ओ" }
+0x1F = { plain = "े", shift = "ए" }
+0x20 = { plain = "्", shift = "अ" }
+0x21 = { plain = "ि", shift = "इ" }
+0x22 = { plain = "ु", shift = "उ" }
+0x23 = { plain = "प", shift = "फ" }
+0x24 = { plain = "र", shift = "ऱ" }
+0x25 = { plain = "क", shift = "ख" }
+0x26 = { plain = "त", shift = "थ" }
+0x27 = { plain = "च", shift = "छ" }
+0x28 = { plain = "ट", shift = "ठ" }
+# Left of 1 (backtick position)
+0x29 = { plain = "ॊ", shift = "ऒ" }
+# Key above Enter
+0x2B = { plain = "ॉ", shift = "ऑ" }
+# Bottom row
+0x2C = { plain = "ॆ", shift = "ऎ" }
+0x2D = { plain = "ं", shift = "ँ" }
+0x2E = { plain = "म", shift = "ण" }
+0x2F = { plain = "न", shift = "ऩ" }
+0x30 = { plain = "व", shift = "ऴ" }
+0x31 = { plain = "ल", shift = "ळ" }
+0x32 = { plain = "स", shift = "श" }
+0x33 = { plain = ",", shift = "ष" }
+0x34 = { plain = ".", shift = "।" }
+0x35 = { plain = "य", shift = "य़" }
+# Extra key of the 105-key board, left of Z
+0x56 = { plain = "<", shift = ">" }

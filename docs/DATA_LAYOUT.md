@@ -61,6 +61,19 @@ copy that tree into the install location:
 | Linux AppImage | `<mount>/usr/bin/poltertype` | `<mount>/usr/share/poltertype/data/` |
 | dev (`cargo run`) | `target/{debug,release}/poltertype` | `target/dist/data/` |
 
+## The language catalog and language packs
+
+`data/languages.toml` is the one list of languages; `build.rs` copies it
+to `<data_dir>/languages.toml` and writes `<data_dir>/languages.json`
+(what the Windows installer generator reads, with `dictionary: true`
+only for words really in this build). A row with `download = true` has
+its dictionary built into `target/dist/packs/wordlists/` instead of
+`target/dist/data/wordlists/`, so `cp -R data` in the installers cannot
+carry it. Downloaded packs land in
+`<data-local-dir>/poltertype/packs/wordlists/` and are searched after
+the data directory — `LoadOptions::pack_roots`, `languages::pack_roots`.
+See [LANGUAGE_PACKS.md](LANGUAGE_PACKS.md).
+
 ## What the app writes outside its own directories
 
 Everything above is data the app *reads*. Five things it *writes* sit

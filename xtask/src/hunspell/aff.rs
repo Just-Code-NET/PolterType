@@ -10,6 +10,11 @@ pub struct Aff {
     flag_type: FlagType,
     sfx: HashMap<String, AffixGroup>,
     pfx: HashMap<String, AffixGroup>,
+    /// The `AF` table: when present, a flag field in the `.dic` (and a
+    /// continuation after `/` in a rule) is not a flag set but the 1-based
+    /// *number* of one. hu_HU, ar and several others do this to keep
+    /// thousands of distinct flag sets short.
+    aliases: Vec<String>,
 }
 
 impl Aff {
@@ -18,6 +23,8 @@ impl Aff {
         let mut flag_type = FlagType::Ascii;
         let mut sfx: HashMap<String, AffixGroup> = HashMap::new();
         let mut pfx: HashMap<String, AffixGroup> = HashMap::new();
+        let mut aliases: Vec<String> = Vec::new();
+        let mut aliases_declared = false;
 
         // Rule lines accumulate here until the next block header or
         // EOF flushes them into `sfx` / `pfx`.
@@ -38,6 +45,17 @@ impl Aff {
                     "num" => FlagType::Num,
                     other => bail!("unknown FLAG mode `{other}`"),
                 };
+                continue;
+            }
+
+            // `AF <count>`, then that many `AF <flags>` lines. The count
+            // line is the one with nothing but digits, and only the first.
+            if let Some(rest) = line.strip_prefix("AF ") {
+                if aliases_declared {
+                    aliases.push(rest.trim().to_owned());
+                } else {
+                    aliases_declared = true;
+                }
                 continue;
             }
 
@@ -73,7 +91,10 @@ impl Aff {
             }
 
             // Rule body: `<flag> <strip> <add> <condition> [...]`.
-            if parts.len() < 4 {
+            // Three fields — `<flag> <strip> <add>` — is a rule whose
+            // condition was left off. Hunspell reads that as "always"
+            // (`.`); nl_NL, ro_RO, sr and is all write rules this way.
+            if parts.len() < 3 {
                 bail!(
                     "malformed {} rule: `{line}`",
                     if is_sfx { "SFX" } else { "PFX" }
@@ -81,14 +102,14 @@ impl Aff {
             }
             let strip_part = parts[1];
             let add_part = parts[2];
-            let cond_part = parts[3];
+            let cond_part = parts.get(3).copied().unwrap_or(".");
 
             let strip_chars = if strip_part == "0" {
                 0
             } else {
                 strip_part.chars().count()
             };
-            let (add, continuation) = parse_add(add_part, flag_type);
+            let (add, continuation) = parse_add(add_part, flag_type, &aliases);
             let (condition, unconditional) = parse_condition(cond_part);
 
             let rule = AffixRule {
@@ -117,6 +138,7 @@ impl Aff {
             flag_type,
             sfx,
             pfx,
+            aliases,
         })
     }
 
@@ -124,15 +146,23 @@ impl Aff {
     /// forms (including the bare stem). `flags_str` may be empty —
     /// in which case only the stem itself is returned.
     pub fn expand(&self, stem: &str, flags_str: &str) -> HashSet<String> {
+        self.expand_to(stem, flags_str, 4)
+    }
+
+    /// [`Self::expand`] following continuation flags at most `max_depth`
+    /// levels deep; `0` applies each rule once and never chains.
+    pub fn expand_to(&self, stem: &str, flags_str: &str, max_depth: usize) -> HashSet<String> {
         let mut out: HashSet<String> = HashSet::new();
         out.insert(stem.to_string());
 
         // BFS over (form, flags-still-to-apply). The depth cap is a
         // safety net against circular continuation flags in third-party
         // dictionaries.
-        const MAX_DEPTH: usize = 4;
-        let mut frontier: Vec<(String, Vec<String>, usize)> =
-            vec![(stem.to_string(), self.parse_flags(flags_str), 0)];
+        let mut frontier: Vec<(String, Vec<String>, usize)> = vec![(
+            stem.to_string(),
+            self.parse_flags(&resolve_alias(&self.aliases, flags_str)),
+            0,
+        )];
 
         while let Some((word, flags, depth)) = frontier.pop() {
             for flag in &flags {
@@ -141,7 +171,7 @@ impl Aff {
                         if let Some(form) = apply_sfx(&word, rule)
                             && out.insert(form.clone())
                             && !rule.continuation.is_empty()
-                            && depth < MAX_DEPTH
+                            && depth < max_depth
                         {
                             frontier.push((form, rule.continuation.clone(), depth + 1));
                         }
@@ -152,7 +182,7 @@ impl Aff {
                         if let Some(form) = apply_pfx(&word, rule)
                             && out.insert(form.clone())
                             && !rule.continuation.is_empty()
-                            && depth < MAX_DEPTH
+                            && depth < max_depth
                         {
                             frontier.push((form, rule.continuation.clone(), depth + 1));
                         }

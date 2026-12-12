@@ -215,10 +215,21 @@ fn hkl_to_layout_id(hkl: HKL) -> LayoutId {
 /// [`describe_hkl`] anyway.
 fn language_of_locale(locale: String) -> String {
     if locale.split('-').next() == Some("ar") {
-        "ar".to_owned()
-    } else {
-        locale
+        return "ar".to_owned();
     }
+    // Windows spells the script into locales that have two (`sr-Cyrl-RS`,
+    // `az-Latn-AZ`) and still says `no-NO` for Bokmål in older tables; the
+    // catalog id carries neither.
+    let canonical = match locale.as_str() {
+        "no-NO" | "nb-NO" => Some("nb-NO"),
+        "sr-Cyrl-RS" | "sr-Cyrl-CS" | "sr-Cyrl-BA" | "sr-Cyrl-ME" => Some("sr-RS"),
+        "bs-Latn-BA" => Some("bs-BA"),
+        "az-Latn-AZ" => Some("az-AZ"),
+        "kk-Cyrl-KZ" => Some("kk-KZ"),
+        "mn-Cyrl-MN" => Some("mn-MN"),
+        _ => None,
+    };
+    canonical.map_or(locale, str::to_owned)
 }
 
 /// Describe one keyboard: what each key of the character block

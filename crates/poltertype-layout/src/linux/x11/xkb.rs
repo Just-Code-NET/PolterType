@@ -1,7 +1,7 @@
 //! XKB queries: the layout list, the locked group, and locking a new one.
 
 use super::consts::*;
-use crate::linux::shared::xkb_to_bcp47;
+use crate::linux::shared::xkb_variant_to_bcp47;
 use crate::{LayoutError, LayoutId};
 use x11rb::connection::Connection;
 use x11rb::protocol::xkb::{self, ConnectionExt as _};
@@ -79,16 +79,19 @@ pub(crate) fn read_rules_field(
 /// layout still shows up and can still be switched to.
 pub(crate) fn parse_rules_names(raw: &[u8]) -> Vec<LayoutId> {
     let text = String::from_utf8_lossy(raw);
-    let Some(layouts) = text.split('\0').nth(LAYOUT_FIELD) else {
+    let mut fields = text.split('\0');
+    let Some(layouts) = fields.nth(LAYOUT_FIELD) else {
         return Vec::new();
     };
+    let variants: Vec<&str> = fields.next().unwrap_or("").split(',').collect();
     layouts
         .split(',')
-        .map(str::trim)
-        .filter(|code| !code.is_empty())
-        .map(|code| {
+        .enumerate()
+        .map(|(i, code)| (code.trim(), variants.get(i).map_or("", |v| v.trim())))
+        .filter(|(code, _)| !code.is_empty())
+        .map(|(code, variant)| {
             LayoutId::new(
-                xkb_to_bcp47(code)
+                xkb_variant_to_bcp47(code, variant)
                     .map(str::to_owned)
                     .unwrap_or_else(|| code.to_owned()),
             )

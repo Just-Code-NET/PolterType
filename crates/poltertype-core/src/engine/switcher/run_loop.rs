@@ -47,7 +47,10 @@ impl SwitcherEngine {
             };
 
             match event {
-                Either::Cmd(cmd) => self.handle_command(cmd, &mut buffer, &key_rx),
+                Either::Cmd(cmd) => {
+                    self.handle_command(cmd, &mut buffer, &key_rx);
+                    self.refresh_enter_guard(&buffer);
+                }
                 Either::Key(ev) => {
                     // Our own echoes (Linux behind keyd & friends),
                     // swallowed before anything else can act on them.
@@ -62,6 +65,7 @@ impl SwitcherEngine {
                         // idleness, not a caret move.
                         last_event_at = Instant::now();
                         self.handle_claimed_key(&ev, &mut buffer, &key_rx);
+                        self.refresh_enter_guard(&buffer);
                         continue;
                     }
                     self.click_grace_tick(&ev);
@@ -110,6 +114,7 @@ impl SwitcherEngine {
                     while let Ok(cmd) = cmd_rx.try_recv() {
                         self.handle_command(cmd, &mut buffer, &key_rx);
                     }
+                    self.refresh_enter_guard(&buffer);
                 }
             }
         }

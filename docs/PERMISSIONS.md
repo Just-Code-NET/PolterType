@@ -354,7 +354,9 @@ permission is needed — it uses the `/dev/input/event*` access
 > suggestion tooltip, those keys and the digit accept chord go to
 > PolterType alone while the tooltip is on screen, and to the
 > application the rest of the time. macOS can do this only with
-> `[engine] hold_keys` on; on Wayland nothing can.
+> `[engine] hold_keys` on; on Wayland nothing can. `[engine]
+> enter_guard` uses it the same way: the Enter is kept from the
+> application only while the word being typed reads as the wrong layout.
 > Switch it on if you type fast enough to hit the race — and see
 > [issue #7](https://github.com/Just-Code-NET/PolterType/issues/7) for
 > the measurements. No keyboard wedge was observed at any point.

@@ -72,3 +72,20 @@ fn group_index_maps_to_xkb_group_and_stops_at_four() {
     }
     assert!(group_from_index(MAX_GROUPS).is_err());
 }
+
+/// `ch(fr)` and `ca(eng)` differ from `ch` and `ca` only by their variant;
+/// the layout list alone cannot tell them apart.
+#[test]
+fn a_variant_names_the_sibling_language() {
+    let raw = b"evdev\0pc105\0us,ch,ca,es,ca\0,fr,eng,cat,\0grp:alt_shift_toggle";
+    assert_eq!(
+        parse_rules_names(raw),
+        vec![
+            LayoutId::from("en-US"),
+            LayoutId::from("fr-CH"),
+            LayoutId::from("en-CA"),
+            LayoutId::from("ca-ES"),
+            LayoutId::from("fr-CA"),
+        ]
+    );
+}

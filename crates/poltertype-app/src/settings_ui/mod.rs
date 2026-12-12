@@ -12,6 +12,7 @@ mod enums;
 
 pub use enums::Pane;
 mod helpers;
+mod pack_ui;
 mod plugin_pane;
 mod run;
 mod state;
@@ -24,6 +25,7 @@ mod update;
 mod view;
 mod view_about;
 mod view_general;
+mod view_languages;
 mod view_plugins;
 mod view_setup;
 mod view_suggestions;

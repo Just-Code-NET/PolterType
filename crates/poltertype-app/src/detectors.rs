@@ -237,6 +237,7 @@ pub(crate) fn reload_user_dictionaries(
         user_layout_dir: layout_dir.as_deref(),
         user_wordlist_dir: wordlist_dir.as_deref(),
         os_keymaps: None,
+        pack_roots: &poltertype_core::languages::pack_roots(data_dir),
     }) {
         Ok(db) => db,
         Err(e) => {

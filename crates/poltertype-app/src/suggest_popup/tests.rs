@@ -289,6 +289,7 @@ fn shown_with(prefs: &SuggestionSettings) -> PopupModel {
             accept_modifiers: String::new(),
             function_keys: false,
             arrows: false,
+            enter_held: false,
         },
     );
     popup.0.lock().unwrap().take().expect("nothing shown")

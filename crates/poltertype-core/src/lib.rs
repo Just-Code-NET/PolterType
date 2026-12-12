@@ -8,6 +8,7 @@ pub mod commands;
 pub mod data_dir;
 pub mod engine;
 pub mod i18n;
+pub mod languages;
 pub mod layouts;
 pub mod plugins;
 pub mod settings;

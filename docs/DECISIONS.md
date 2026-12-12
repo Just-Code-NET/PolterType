@@ -6,6 +6,101 @@ and any **alternatives** considered.
 
 ---
 
+## 2026-11-30 — Enter is claimed before it is pressed, and never replayed
+
+A line typed in the wrong layout is sent by its Enter, and by then
+nothing can take it back. The only place to act is before the key
+reaches the application — which the hooks that can keep a key back
+(Windows, X11, a macOS tap with `hold_keys`) do from the callback, where
+waiting for a verdict is forbidden. So the verdict comes first: after
+every keystroke and command the engine re-judges the word under the
+caret and, only while it reads as the wrong layout, claims Enter through
+the same `KeyGate::claim` the tooltip's arrow navigation uses. An Enter
+that is not claimed is never touched, so the failure mode of every
+race is the status quo — the line is sent.
+
+**A held Enter is not replayed.** Re-emitting it would be new emitter
+code on three platforms for a key every desktop treats as a submit,
+and `is_submission_scancode` exists because replaying one is never safe.
+The offer instead says so — "Enter held — press again to send" — and the
+word it was held for is remembered as spent until its keys change, so
+the user's second Enter is plain typing. The cost is a lost Enter when
+the claim races a Space typed within a few milliseconds; the line is
+still there to send.
+
+**Judged like `decide`, with one difference.** The pre-filters mirror
+`decide`'s (whitelist, structural lead, hyphen, ALL-CAPS, disabled apps,
+identifiers), but a verdict below the confidence threshold counts:
+below-threshold is where the engine hands over to the user, and an
+Enter is the moment to do it. Only the word still being typed is
+guarded — a word closed by a Space has already been through `decide`.
+
+**`ask` and `fix`.** Both hold the Enter. `ask` offers the conversion
+as a tooltip row (`PendingSuggestion::in_progress`: no separator, so
+any key typed next dismisses it instead of extending a trail); `fix`
+converts through the manual switch-last path with the detectors'
+target layout. Both land in `switch_word_to`.
+
+**Claim lifetime.** 10 s, refreshed by every keystroke; the listener
+enforces it, so a wedged engine costs Enter for that long, not the
+session. On Windows and macOS a click elsewhere is invisible, so an
+armed Enter pressed in another window within that time is held once —
+the second goes through.
+
+**Measured on X11 (Cinnamon, 2026-11-30), two things the engine tests
+could not show.** The grab that holds the Enter delivers every key to
+us until it is released, so a `fix` that started at once lost its
+Backspaces and the converted word was *appended* to the original
+(`ghbdtnпривет`); it now waits for the Enter's release like an accept
+by key does. And an Enter-guard offer must not be dismissed by every
+key — its own accept chord arrives as a `Ctrl` and a `Shift` first —
+only by the ones that change the word or the line.
+
+**Alternative rejected:** claiming Enter for every word in progress and
+replaying it when the word is fine — adds a latency to every send and
+the emitter code above, for a feature that should be invisible when the
+word is fine.
+
+---
+
+## 2026-11-30 — Dictionaries for new languages are downloaded, not shipped
+
+**Decided.** A catalog row with `download = true` ships its layout in
+every installer but not its dictionary — and every language except
+English has it, the seventeen that used to be bundled included. One rule
+on every platform, instead of a language page in the MSI that the AppImage
+and the DMG cannot have; the "default to the OS's languages" the page
+promised is the app's first-start offer instead. The dictionary is a *language
+pack*: files published as assets of the GitHub release, fetched by the
+Languages pane when the user presses *Download* (or offered for the
+keyboards they already have), and loaded without a restart.
+
+**Why.** Fifty more dictionaries would have taken installers from
+60-70 MB past 200 MB for languages most users never type. The owner
+asked for exactly this, and for the words not to be in the release at
+all.
+
+**The network rule, restated.** It was "exactly one network call: the
+updater". It is now two, both plain HTTPS GETs of static assets of this
+project's releases, neither carrying anything about the user, the second
+never made without a button press. No new host, no new client.
+
+**Why a second signed index, not a section of `latest.json`.** The
+signed payload of `latest.json` is part of every installed version's
+contract; widening it would make every older app reject the next release
+as badly signed. `packs.json` is signed with the same key under its own
+payload header (`poltertype-packs-v1`), by `cargo xtask packs sign` — the
+key still never touches CI. Each file is also pinned by SHA-256, pinned
+to a release URL prefix, name-checked against its own stem, and unpacked
+through a hard size ceiling.
+
+**Alternatives.** Bundling everything (size); a `latest.json` extension
+(older apps break); fetching from the upstream Hunspell repositories at
+the user's machine (no integrity story, and expanding affix rules there
+is minutes of CPU and gigabytes of RAM).
+
+---
+
 ## 2026-10-18 — A live offer holds the half-typed word through an idle pause
 
 The idle carve-out for a live suggestion applied only with no word
@@ -537,8 +632,8 @@ to point that button anywhere else (issue #61).
 **The catalog carries the answer, because nothing here may ask the
 network.** Whether `PERMISSIONS.uk.md` exists is a fact about the
 repository, and the only way to establish it at click time is an HTTP
-request. PolterType makes exactly one network call and it is the
-updater; a second one, on a button press, to learn something the
+request. PolterType's network calls are the updater's (and, since
+0.42.0, the language-pack download's); one more, on a button press, to learn something the
 contributor already knew when they wrote the file, is not a trade
 worth making. So the catalog that translates the window carries the
 claim as well — `"docs.permissions" = "uk"` — and the pull request

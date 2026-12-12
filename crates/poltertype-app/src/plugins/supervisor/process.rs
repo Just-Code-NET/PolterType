@@ -9,11 +9,15 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use poltertype_core::plugins::DiscoveredExtension;
+use poltertype_core::plugins::{DiscoveredExtension, resolve_exe};
 use poltertype_core::settings::SettingsStore;
 use tracing::warn;
 
 use super::consts::{LOG_LINE_CHARS, LOG_TAIL_BYTES};
+
+pub(super) fn plugin_executable(ext: &DiscoveredExtension) -> PathBuf {
+    resolve_exe(&ext.dir, &ext.manifest.exe).unwrap_or_else(|| ext.exe.clone())
+}
 
 pub(super) fn spawn(
     exe: &PathBuf,
@@ -78,7 +82,8 @@ pub(super) fn capture_output(
 ) -> Result<String, String> {
     use std::io::Read as _;
 
-    let mut cmd = Command::new(&ext.exe);
+    let exe = plugin_executable(ext);
+    let mut cmd = Command::new(&exe);
     host_env(&mut cmd);
     cmd.args(args)
         .current_dir(&ext.dir)
@@ -114,15 +119,14 @@ pub(super) fn capture_output(
     loop {
         match child.try_wait() {
             Ok(Some(status)) => {
-                let out = reader.join().unwrap_or_default();
-                let err = err_reader.join().unwrap_or_default();
+                let (out, stderr) = join_pipes(reader, err_reader);
                 return if status.success() {
                     Ok(out)
                 } else {
                     // The plug-in's own sentence, unprefixed: the caller
                     // knows what it ran. The prefix stays only where there
                     // are no words to quote.
-                    Err(match last_words(&err) {
+                    Err(match last_words(&stderr) {
                         Some(why) => why,
                         None => format!("{what} exited {status}"),
                     })
@@ -131,15 +135,30 @@ pub(super) fn capture_output(
             Ok(None) if Instant::now() >= deadline => {
                 let _ = child.kill();
                 let _ = child.wait();
+                join_pipes(reader, err_reader);
                 return Err(format!(
                     "{what} did not answer within {}ms",
                     timeout.as_millis()
                 ));
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(10)),
-            Err(e) => return Err(e.to_string()),
+            Err(e) => {
+                let _ = child.wait();
+                join_pipes(reader, err_reader);
+                return Err(e.to_string());
+            }
         }
     }
+}
+
+fn join_pipes(
+    reader: std::thread::JoinHandle<String>,
+    err_reader: std::thread::JoinHandle<String>,
+) -> (String, String) {
+    (
+        reader.join().unwrap_or_default(),
+        err_reader.join().unwrap_or_default(),
+    )
 }
 
 /// The last thing a failing plug-in said, cleaned up enough to put in a

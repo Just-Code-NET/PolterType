@@ -10,37 +10,108 @@ use std::fs::{self, File};
 use std::io::{BufWriter, Read, Write};
 use std::path::Path;
 
-pub(crate) fn fetch_wordlists() -> Result<()> {
+/// Stems whose dictionary ships as a downloadable language pack rather
+/// than inside the installers (`download = true` in the catalog). Their
+/// words are not committed: `fetch` writes them under
+/// `data/wordlists/downloads/` (gitignored) and CI rebuilds them for
+/// every release.
+pub(crate) fn download_stems() -> BTreeSet<String> {
+    include_str!("../../data/languages.toml")
+        .lines()
+        .filter(|l| l.contains("download = true"))
+        .filter_map(|l| {
+            let rest = l.split("stem = \"").nth(1)?;
+            Some(rest.split('"').next()?.to_owned())
+        })
+        .collect()
+}
+
+/// Where `fetch` puts `output`'s sources and result.
+fn dirs_for(wl_dir: &Path, output: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+    let stem = output.trim_end_matches(".txt.gz");
+    if download_stems().contains(stem) {
+        let out = wl_dir.join("downloads");
+        (out.join("sources"), out)
+    } else {
+        (wl_dir.join("sources"), wl_dir.to_path_buf())
+    }
+}
+
+pub(crate) fn fetch_wordlists(only: &[String]) -> Result<()> {
     let repo_root = repo_root()?;
     let wl_dir = repo_root.join("data").join("wordlists");
     let src_dir = wl_dir.join("sources");
     fs::create_dir_all(&src_dir).with_context(|| format!("create {}", src_dir.display()))?;
 
-    // English: plain word list, no Hunspell rules to apply.
-    println!("Downloading {EN_URL}");
-    let en_raw = http_get(EN_URL)?;
-    let en_src_path = src_dir.join("words_alpha.txt");
-    fs::write(&en_src_path, &en_raw).with_context(|| format!("write {}", en_src_path.display()))?;
-    println!("  saved {} ({} bytes)", en_src_path.display(), en_raw.len());
-    process_en(&en_src_path, &wl_dir.join("en_us.txt.gz"))?;
-    process_en(&en_src_path, &wl_dir.join("en_gb.txt.gz"))?;
+    // English: plain word list, no Hunspell rules to apply. Skipped when
+    // the caller named stems — a partial fetch must not rewrite the
+    // committed English lists.
+    if only.is_empty() {
+        println!("Downloading {EN_URL}");
+        let en_raw = http_get(EN_URL)?;
+        let en_src_path = src_dir.join("words_alpha.txt");
+        fs::write(&en_src_path, &en_raw)
+            .with_context(|| format!("write {}", en_src_path.display()))?;
+        println!("  saved {} ({} bytes)", en_src_path.display(), en_raw.len());
+        process_en(&en_src_path, &wl_dir.join("en_us.txt.gz"))?;
+        process_en(&en_src_path, &wl_dir.join("en_gb.txt.gz"))?;
+    }
 
     // The affix expander turns ~350k stems into ~1-3M surface forms.
     // Each language is independent — a transient 404/5xx on one source
     // shouldn't take the whole script down.
     let mut failed: Vec<&str> = Vec::new();
+    let mut attempted = 0;
     for source in HUNSPELL_SOURCES {
-        if !fetch_hunspell(&src_dir, &wl_dir, source) {
+        let stem = source.output.trim_end_matches(".txt.gz");
+        if !only.is_empty() && !only.iter().any(|s| s == stem) {
+            continue;
+        }
+        attempted += 1;
+        let (src, out) = dirs_for(&wl_dir, source.output);
+        fs::create_dir_all(&src).with_context(|| format!("create {}", src.display()))?;
+        if !fetch_hunspell(&src, &out, source) {
             failed.push(source.output);
         }
+    }
+    for source in FREQUENCY_SOURCES.iter().chain(SUPPLEMENT_SOURCES) {
+        let stem = source.output.trim_end_matches(".txt.gz");
+        if !only.is_empty() && !only.iter().any(|s| s == stem) {
+            continue;
+        }
+        attempted += 1;
+        let (_, out) = dirs_for(&wl_dir, source.output);
+        fs::create_dir_all(&out).with_context(|| format!("create {}", out.display()))?;
+        if let Err(e) = fetch_frequency(&out, source) {
+            eprintln!("  frequency list {} failed: {e:#}", source.output);
+            failed.push(source.output);
+        }
+    }
+    for source in WIKI_SOURCES {
+        let stem = source.output.trim_end_matches(".txt.gz");
+        if !only.is_empty() && !only.iter().any(|s| s == stem) {
+            continue;
+        }
+        attempted += 1;
+        let (_, out) = dirs_for(&wl_dir, source.output);
+        fs::create_dir_all(&out).with_context(|| format!("create {}", out.display()))?;
+        if let Err(e) = fetch_wiki(&out, source) {
+            eprintln!("  wikipedia list {} failed: {e:#}", source.output);
+            failed.push(source.output);
+        }
+    }
+    if attempted == 0 {
+        bail!("none of {only:?} is a source in xtask/src/consts.rs");
     }
 
     // uk_UA's README is kept next to the sources for license
     // attribution.
-    if let Ok(readme) = http_get(UK_README_URL) {
-        let p = src_dir.join("uk_UA-README.txt");
-        let _ = fs::write(&p, &readme);
-        println!("  saved {} ({} bytes)", p.display(), readme.len());
+    if only.is_empty() {
+        if let Ok(readme) = http_get(UK_README_URL) {
+            let p = src_dir.join("uk_UA-README.txt");
+            let _ = fs::write(&p, &readme);
+            println!("  saved {} ({} bytes)", p.display(), readme.len());
+        }
     }
 
     // Per-language recovery is right, but a non-zero exit is what stops
@@ -52,7 +123,7 @@ pub(crate) fn fetch_wordlists() -> Result<()> {
              Their previously committed wordlists were left untouched — \
              check the URLs in xtask/src/consts.rs against upstream.",
             failed.len(),
-            HUNSPELL_SOURCES.len(),
+            attempted,
             failed.join(", ")
         );
     }
@@ -84,10 +155,102 @@ pub(crate) fn fetch_hunspell(src_dir: &Path, wl_dir: &Path, source: &HunspellSou
     if let Err(e) =
         process_hunspell_with_aff(&dic_path, &aff_path, &out, source.expand, &source.extras)
     {
-        eprintln!("  process {} failed: {e}", dic_path.display());
+        eprintln!("  process {} failed: {e:#}", dic_path.display());
         return false;
     }
     true
+}
+
+/// Download a `word count` list and keep the words seen at least
+/// `min_count` times that are made of letters, apostrophes and hyphens.
+fn fetch_frequency(out_dir: &Path, source: &FrequencySource) -> Result<()> {
+    println!("Downloading {}", source.url);
+    let raw = http_get(source.url)?;
+    let text = String::from_utf8(raw).context("frequency list is not UTF-8")?;
+    let words = parse_frequency(&text, source.min_count);
+    write_list(
+        &out_dir.join(source.output),
+        words,
+        source.supplement,
+        source.min_count,
+    )
+}
+
+/// Write a word list, merged into what is already there when `supplement`.
+fn write_list(
+    path: &Path,
+    mut words: BTreeSet<String>,
+    supplement: bool,
+    min_count: u64,
+) -> Result<()> {
+    let found = words.len();
+    if supplement {
+        let existing = read_gz_words(path).with_context(|| {
+            format!(
+                "{} must exist before it can be supplemented",
+                path.display()
+            )
+        })?;
+        words.extend(existing);
+    }
+    write_sorted(path, &words)?;
+    let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("?");
+    let how = if supplement {
+        "added to the dictionary"
+    } else {
+        "counted"
+    };
+    println!(
+        "  {name}: {} words ({found} {how}, count >= {min_count})",
+        words.len()
+    );
+    Ok(())
+}
+
+fn read_gz_words(path: &Path) -> Result<BTreeSet<String>> {
+    let file = File::open(path).with_context(|| format!("open {}", path.display()))?;
+    let reader = std::io::BufReader::new(flate2::read::GzDecoder::new(file));
+    std::io::BufRead::lines(reader)
+        .map(|l| l.map_err(Into::into))
+        .collect()
+}
+
+/// Count a Wikipedia dump's words (`wikipedia.rs`) into a list.
+fn fetch_wiki(out_dir: &Path, source: &WikiSource) -> Result<()> {
+    println!("Downloading {}", source.url);
+    let response = ureq::get(source.url)
+        .timeout(std::time::Duration::from_secs(1800))
+        .call()?;
+    let words = crate::wikipedia::count_words(
+        response.into_reader(),
+        source.min_count,
+        source.ethiopic_only,
+    )?;
+    write_list(
+        &out_dir.join(source.output),
+        words,
+        source.supplement,
+        source.min_count,
+    )
+}
+
+/// The words of a `word count` list worth keeping. Split out of the fetch so
+/// it can be tested without a network.
+pub(crate) fn parse_frequency(text: &str, min_count: u64) -> BTreeSet<String> {
+    text.lines()
+        .filter_map(|line| {
+            let (word, count) = line.rsplit_once(' ')?;
+            let count: u64 = count.trim().parse().ok()?;
+            let word = word.trim().to_lowercase();
+            let wordlike = word.chars().any(char::is_alphabetic)
+                && word
+                    .chars()
+                    .all(|c| c.is_alphabetic() || c == '\'' || c == '-')
+                && !word.starts_with(['-', '\''])
+                && !word.ends_with(['-', '\'']);
+            (count >= min_count && wordlike).then_some(word)
+        })
+        .collect()
 }
 
 pub(crate) fn download(url: &str, dest: &Path) -> Result<()> {
@@ -143,6 +306,7 @@ pub(crate) fn encoding_of_aff(bytes: &[u8]) -> Result<Encoding> {
         Some("ISO8859-1" | "LATIN1" | "WINDOWS-1252") => Ok(Encoding::Latin1),
         Some("ISO8859-2" | "LATIN2") => Ok(Encoding::Latin2),
         Some("ISO8859-7") => Ok(Encoding::Greek),
+        Some("ISO8859-15" | "LATIN9") => Ok(Encoding::Latin9),
         Some(other) => bail!(
             "declares `SET {other}`, which this expander cannot decode. \
              Add the codepage to xtask/src/consts.rs and a variant to \
@@ -167,14 +331,56 @@ pub(crate) fn read_hunspell_text(path: &Path, encoding: Encoding) -> Result<Stri
     // entry.
     let bytes = raw.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&raw);
     match encoding {
-        Encoding::Utf8 => std::str::from_utf8(bytes)
-            .map(str::to_owned)
-            .with_context(|| format!("{} declares UTF-8 but isn't valid UTF-8", path.display())),
+        // Hunspell flags are *bytes*: hu_HU declares `SET UTF-8` and still
+        // uses 8-bit flag characters that are not valid UTF-8. Decoding them
+        // lossily turned every one into U+FFFD and merged thousands of
+        // different flags into one. So an invalid byte is kept as its own
+        // private-use character, which compares equal only to itself and
+        // never passes the letters-only filter on an output word.
+        Encoding::Utf8 => Ok(decode_utf8_keeping_bytes(bytes)),
         // Every ISO-8859-N agrees with Unicode below 0xA0; only the
         // top 96 bytes need a table, and Latin-1's is the identity.
         Encoding::Latin1 => Ok(bytes.iter().map(|&b| b as char).collect()),
         Encoding::Latin2 => Ok(decode_high(bytes, &LATIN2_HIGH)),
         Encoding::Greek => Ok(decode_high(bytes, &GREEK_HIGH)),
+        Encoding::Latin9 => Ok(bytes
+            .iter()
+            .map(|&b| match b {
+                0xA4 => '€',
+                0xA6 => 'Š',
+                0xA8 => 'š',
+                0xB4 => 'Ž',
+                0xB8 => 'ž',
+                0xBC => 'Œ',
+                0xBD => 'œ',
+                0xBE => 'Ÿ',
+                _ => b as char,
+            })
+            .collect()),
+    }
+}
+
+/// UTF-8 with every invalid byte `b` mapped to `U+F700 + b` instead of a
+/// replacement character. See the caller for why.
+pub(crate) fn decode_utf8_keeping_bytes(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len());
+    let mut rest = bytes;
+    loop {
+        match std::str::from_utf8(rest) {
+            Ok(valid) => {
+                out.push_str(valid);
+                return out;
+            }
+            Err(e) => {
+                let (valid, after) = rest.split_at(e.valid_up_to());
+                out.push_str(std::str::from_utf8(valid).unwrap_or_default());
+                let Some((&bad, tail)) = after.split_first() else {
+                    return out;
+                };
+                out.push(char::from_u32(0xF700 + u32::from(bad)).unwrap_or('\u{FFFD}'));
+                rest = tail;
+            }
+        }
     }
 }
 
@@ -230,7 +436,7 @@ pub(crate) fn process_hunspell_with_aff(
     // ar.aff uses `FLAG long` with an `AF` alias table, which the
     // expander does not model and has no reason to for stems.
     let parsed = match mode {
-        ExpandMode::Full => {
+        ExpandMode::Full | ExpandMode::Shallow => {
             let aff_text = read_hunspell_text(aff, encoding)?;
             Some(
                 hunspell::Aff::parse(&aff_text)
@@ -251,15 +457,13 @@ pub(crate) fn process_hunspell_with_aff(
         if line.is_empty() || line.starts_with('+') || line.starts_with('#') {
             continue;
         }
-        let (stem, flags) = match line.split_once('/') {
-            Some((s, f)) => (s.trim(), f.trim()),
-            None => (line, ""),
-        };
-        if stem.is_empty() {
+        let (stem, flags) = dic_entry(line);
+        if stem.is_empty() || is_abbreviation(stem) {
             continue;
         }
         stem_count += 1;
         let forms = match &parsed {
+            Some(parsed) if mode == ExpandMode::Shallow => parsed.expand_to(stem, flags, 0),
             Some(parsed) => parsed.expand(stem, flags),
             None => std::iter::once(stem.to_owned()).collect(),
         };
@@ -280,10 +484,49 @@ pub(crate) fn process_hunspell_with_aff(
     let name = output.file_name().and_then(|s| s.to_str()).unwrap_or("?");
     let how = match mode {
         ExpandMode::Full => format!("expanded from {stem_count} stems via .aff rules"),
+        ExpandMode::Shallow => format!("{stem_count} stems, one layer of affixes"),
         ExpandMode::StemsOnly => format!("{stem_count} stems, affix expansion skipped"),
     };
     println!("  {name}: {} forms ({how})", words.len());
     Ok(())
+}
+
+/// `(stem, flags)` of one `.dic` line.
+///
+/// A line is `word[/FLAGS]` followed, in some dictionaries, by morphological
+/// fields: after a tab (`og<TAB>700`, `észrevétel/4<TAB>3` in is_IS and
+/// hu_HU) or after a space (`kat/S po:noun`). Left on, the field is glued to
+/// the word and the letters-only filter drops the whole entry — which cost
+/// Hungarian `hogy` and Icelandic `og` and `við`, most of the function words.
+pub(crate) fn dic_entry(line: &str) -> (&str, &str) {
+    let head = line.split('\t').next().unwrap_or(line);
+    let head = match head.split_once(' ') {
+        Some((word, rest)) if is_morph_field(rest) => word,
+        _ => head,
+    };
+    match head.split_once('/') {
+        Some((stem, flags)) => (stem.trim(), flags.trim()),
+        None => (head.trim(), ""),
+    }
+}
+
+/// An all-capitals entry of two or more letters (`SZS`, `SMS`, `OSN`): an
+/// abbreviation, not a word. Lowercased by the pipeline it becomes `szs` and
+/// matches what a QWERTZ keyboard makes of the English `sys` — a collision
+/// the dictionaries have no business causing. Scripts without case never
+/// count: their letters are not uppercase.
+fn is_abbreviation(stem: &str) -> bool {
+    let letters: Vec<char> = stem.chars().filter(|c| c.is_alphabetic()).collect();
+    letters.len() >= 2 && letters.iter().all(|c| c.is_uppercase())
+}
+
+/// `po:noun`, `st:stem`, … — two lowercase letters and a colon.
+fn is_morph_field(text: &str) -> bool {
+    let mut chars = text.trim_start().chars();
+    matches!(
+        (chars.next(), chars.next(), chars.next()),
+        (Some(a), Some(b), Some(':')) if a.is_ascii_lowercase() && b.is_ascii_lowercase()
+    )
 }
 
 /// Write `words` sorted, one per line, to `path`. A `.gz` suffix wraps

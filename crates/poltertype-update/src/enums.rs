@@ -75,6 +75,10 @@ pub enum UpdateError {
     /// back. Never a failed install, and must not be reported as one.
     #[error("could not arrange a restart: {0}")]
     RelaunchFailed(String),
+    /// A pack entry that names a file outside its own stem, a host we do
+    /// not download from, or no dictionary at all.
+    #[error("language pack refused: {0}")]
+    InvalidPack(String),
     #[error("io: {0}")]
     Io(#[from] io::Error),
 }

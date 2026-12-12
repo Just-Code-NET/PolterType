@@ -281,6 +281,59 @@ impl SettingsApp {
                 }
             }
 
+            Message::LanguageFilterChanged(text) => self.packs.filter = text,
+            Message::PackDownload(stem) => return self.start_packs(vec![stem]),
+            Message::PackDownloadMany(stems) => return self.start_packs(stems),
+            Message::PacksOnDiskChanged => self.refresh_dictionary_states(),
+            Message::PackRemove(stem) => {
+                match super::pack_ui::remove(&stem) {
+                    Ok(()) => self.save_banner = None,
+                    Err(e) => {
+                        self.packs.jobs.entry(stem).or_default().error = Some(e);
+                    }
+                }
+                self.refresh_dictionary_states();
+            }
+            Message::PackIndexLoaded(result) => match result {
+                Ok(manifest) => {
+                    self.packs.index = super::pack_ui::PackIndex::Ready(manifest);
+                    let waiting: Vec<String> = self
+                        .packs
+                        .jobs
+                        .iter()
+                        .filter(|(_, j)| !j.running && j.error.is_none())
+                        .map(|(s, _)| s.clone())
+                        .collect();
+                    return self.start_packs(waiting);
+                }
+                Err(e) => {
+                    self.packs.index = super::pack_ui::PackIndex::Failed;
+                    for job in self.packs.jobs.values_mut().filter(|j| !j.running) {
+                        job.error = Some(e.clone());
+                    }
+                }
+            },
+            Message::PackEvent(event) => match event {
+                super::pack_ui::PackEvent::Progress(stem, p) => {
+                    let job = self.packs.jobs.entry(stem).or_default();
+                    job.running = true;
+                    job.done = p.done;
+                    job.total = p.total;
+                }
+                super::pack_ui::PackEvent::Done(stem, outcome) => {
+                    match outcome {
+                        Ok(()) => {
+                            self.packs.jobs.remove(&stem);
+                        }
+                        Err(e) => {
+                            let job = self.packs.jobs.entry(stem).or_default();
+                            job.running = false;
+                            job.error = Some(e);
+                        }
+                    }
+                    self.refresh_dictionary_states();
+                }
+            },
             Message::LanguageToggled(id, active) => {
                 // The checkbox renders the *effective* state: an empty
                 // `[languages].active` means "every OS layout", so all
@@ -533,6 +586,9 @@ impl SettingsApp {
             }
             Message::SuggestionNavigationChanged(choice) => {
                 self.settings.suggestions.navigation = choice.config_value().to_owned();
+            }
+            Message::EnterGuardChanged(choice) => {
+                self.settings.engine.enter_guard = choice.config_value().to_owned();
             }
 
             Message::ThemeChoiceChanged(choice) => {
@@ -981,6 +1037,52 @@ impl SettingsApp {
             },
             move |outcome| Message::PluginOutputLoaded(plugin, vec![slot], outcome),
         )
+    }
+
+    /// Queue `stems` for download. The signed index is fetched first if
+    /// this window has not asked for it yet — the one moment anything
+    /// leaves the machine, and only because a button was pressed.
+    pub(super) fn start_packs(&mut self, stems: Vec<String>) -> Task<Message> {
+        use super::pack_ui::{PackIndex, PackJob};
+        // A language that borrows a dictionary is downloaded as that
+        // dictionary: the pack is keyed by its words, not by the keyboard.
+        let mut wanted: Vec<String> = stems
+            .iter()
+            .map(|stem| {
+                self.catalog
+                    .iter()
+                    .find(|l| l.stem == *stem || l.dictionary == *stem)
+                    .map_or_else(|| stem.clone(), |l| l.dictionary.clone())
+            })
+            .collect();
+        wanted.sort();
+        wanted.dedup();
+        for dict in &wanted {
+            self.packs.jobs.insert(dict.clone(), PackJob::default());
+        }
+        match self.packs.index.clone() {
+            PackIndex::Ready(manifest) => {
+                let mut tasks = Vec::new();
+                for dict in wanted {
+                    if let Some(job) = self.packs.jobs.get_mut(&dict) {
+                        job.running = true;
+                        tasks.push(super::pack_ui::install(dict, manifest.clone()));
+                    }
+                }
+                Task::batch(tasks)
+            }
+            PackIndex::Loading => Task::none(),
+            PackIndex::Idle | PackIndex::Failed => {
+                self.packs.index = PackIndex::Loading;
+                super::pack_ui::load_index()
+            }
+        }
+    }
+
+    /// Re-read which dictionaries are on disk after a pack came or went.
+    pub(super) fn refresh_dictionary_states(&mut self) {
+        let data_dir = poltertype_core::resolve_data_dir().unwrap_or_default();
+        self.dict_states = super::pack_ui::states(&self.catalog, &data_dir);
     }
 
     /// Show the window in the language the settings now name, without

@@ -487,6 +487,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e748733b7cbc798e1434b6ac524f0c1ff2ab456fe201501e6497c8417a4fc33"
 
 [[package]]
+name = "bzip2-rs"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "beeb59e7e4c811ab37cc73680c798c7a5da77fc9989c62b09138e31ee740f735"
+dependencies = [
+ "crc32fast",
+ "tinyvec",
+]
+
+[[package]]
 name = "cairo-rs"
 version = "0.18.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3753,7 +3763,7 @@ dependencies = [
 
 [[package]]
 name = "poltertype-ai"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "keyring",
  "poltertype-detect",
@@ -3767,7 +3777,7 @@ dependencies = [
 
 [[package]]
 name = "poltertype-app"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "anyhow",
  "crossbeam-channel",
@@ -3799,14 +3809,14 @@ dependencies = [
 
 [[package]]
 name = "poltertype-autostart"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "tracing",
 ]
 
 [[package]]
 name = "poltertype-core"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "crossbeam-channel",
  "directories",
@@ -3828,7 +3838,7 @@ dependencies = [
 
 [[package]]
 name = "poltertype-detect"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "fst",
  "levenshtein_automata",
@@ -3839,7 +3849,7 @@ dependencies = [
 
 [[package]]
 name = "poltertype-icon"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "png",
  "thiserror 1.0.69",
@@ -3847,7 +3857,7 @@ dependencies = [
 
 [[package]]
 name = "poltertype-input"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "arboard",
  "core-foundation 0.10.1",
@@ -3869,7 +3879,7 @@ dependencies = [
 
 [[package]]
 name = "poltertype-layout"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "core-foundation 0.10.1",
  "poltertype-types",
@@ -3881,7 +3891,7 @@ dependencies = [
 
 [[package]]
 name = "poltertype-popup"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "core-graphics 0.25.0",
  "cosmic-text",
@@ -3903,7 +3913,7 @@ dependencies = [
 
 [[package]]
 name = "poltertype-shell"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "core-foundation 0.10.1",
  "iced",
@@ -3916,7 +3926,7 @@ dependencies = [
 
 [[package]]
 name = "poltertype-tray"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "glib",
  "libappindicator-sys",
@@ -3929,18 +3939,19 @@ dependencies = [
 
 [[package]]
 name = "poltertype-types"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "poltertype-update"
-version = "0.41.2"
+version = "0.42.0"
 dependencies = [
  "base64",
  "directories",
  "ed25519-dalek",
+ "flate2",
  "semver",
  "serde",
  "serde_json",
@@ -6801,12 +6812,14 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "base64",
+ "bzip2-rs",
  "ed25519-dalek",
  "flate2",
  "getrandom 0.2.17",
  "poltertype-icon",
  "poltertype-update",
  "serde_json",
+ "sha2 0.10.9",
  "ureq",
 ]
 

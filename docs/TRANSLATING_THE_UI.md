@@ -134,8 +134,8 @@ not a language tag is ignored and the button stays on the English
 page — the address is assembled inside the program, so a catalog can
 send a link to another translation but never to another site.
 
-Nothing probes for the file. PolterType makes exactly one network call
-and it is the updater, so the line in your catalog *is* the answer to
+Nothing probes for the file. PolterType makes network calls only to fetch its own
+updates and language packs, so the line in your catalog *is* the answer to
 "does this exist?" — which is why the two belong in the same pull
 request: the translated guide, and the line that points at it.
 
