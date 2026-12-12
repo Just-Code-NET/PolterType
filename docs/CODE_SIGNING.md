@@ -5,7 +5,7 @@
 > can read is not a policy — and because SignPath Foundation requires
 > one from projects it signs for.
 >
-> Last updated: 2026-10-08 (the AI paragraph under Privacy described
+> Last updated: 2026-12-12 (the AI paragraph under Privacy described
 > stubs; the installers have carried a working, user-configured client
 > since v0.12.0).
 
@@ -19,6 +19,7 @@ each signature covers and, just as importantly, what it does not.
 | Artifact | Signature | Status |
 |---|---|---|
 | Release manifest (`latest.json`) | detached ed25519, key on the maintainer's machine | **live since v0.7.0; required since v0.17.2** — an unsigned manifest is refused, not warned about |
+| Language-pack index (`packs.json`) | detached ed25519, the same key | **since v0.42.0** — an unsigned or wrongly signed index is refused; each dictionary file is then checked against its SHA-256 from that index |
 | Windows `.msi` | OV certificate (SignPath Foundation HSM) | **applied for** |
 | macOS `.app` | ad-hoc (`codesign --sign -`), no identity | **live since v0.14.4** — required for Accessibility to work at all, see below |
 | macOS `.dmg` / notarisation | Apple Developer ID | **not held** — no free path, see below |
@@ -65,7 +66,8 @@ exists.
 ### Update-manifest key (ed25519) — live
 
 Signs `latest.json`, which is what the in-app updater reads before it
-trusts any download URL.
+trusts any download URL, and (since v0.42.0) `packs.json`, which the
+dictionary download reads the same way.
 
 - **Private key:** on the maintainer's machine, mode `0600`. It is
   **not** a CI secret and never enters a GitHub Actions runner. This is
@@ -176,7 +178,8 @@ the update path.
 3. *(Once SignPath is approved)* the workflow submits the `.msi` for
    signing; a human approves the request in SignPath and the signed
    artifact replaces the unsigned one.
-4. The maintainer signs `latest.json` locally and uploads it.
+4. The maintainer signs `latest.json` and `packs.json` locally and uploads
+   them (`cargo xtask release sign <tag>`).
 5. The maintainer verifies the artifacts, then publishes. **Publishing
    is the act that ships the update to every existing user** — the
    updater installs it on the next restart.
@@ -201,12 +204,13 @@ their data; the short version:
 - **There is no telemetry, and never has been.**
 - **Two kinds of network request exist in a default build, both to this
   project's GitHub releases:** the updater fetching a release manifest
-  and, if there is a newer version, the installer; and, only on a button
-  press in Settings → Languages, a language pack (a dictionary,
-  checked against a signed index — `docs/LANGUAGE_PACKS.md`). It sends no body, no query string and
-  no identifier; GitHub sees an IP and a User-Agent naming the version,
-  as it would for any download. `[updates].enabled = false` switches it
-  off entirely.
+  and, if there is a newer version, the installer; and language packs (a
+  signed index and dictionaries — `docs/LANGUAGE_PACKS.md`), fetched by
+  themselves for the keyboards the OS has enabled and on a button press
+  for any other. Neither sends a body, a query string or an identifier;
+  GitHub sees an IP, a User-Agent naming the version and which files were
+  asked for, as with any download. `[updates].enabled = false` stops
+  everything the app does on the network by itself.
 - **The optional AI subsystem is off by default and has no endpoint of
   ours.** The installers include its HTTP client, but it contacts only
   a model endpoint the user has written into their own config, and

@@ -38,7 +38,8 @@ deployed:
     en_us.toml
     uk_ua.toml
     ...
-  wordlists/              bundled dictionaries
+  wordlists/              installed dictionaries: English; the others
+                          are downloaded packs (below)
     en_us.fst             FST built by build.rs from <stem>.txt.gz
     en_us-surface.fst     surface forms (apostrophes/hyphens kept) —
                           the spelling-suggestions corpus
@@ -70,7 +71,8 @@ only for words really in this build). A row with `download = true` has
 its dictionary built into `target/dist/packs/wordlists/` instead of
 `target/dist/data/wordlists/`, so `cp -R data` in the installers cannot
 carry it. Downloaded packs land in
-`<data-local-dir>/poltertype/packs/wordlists/` and are searched after
+`<data-local-dir>/poltertype/packs/wordlists/` (a `<stem>.removed` file
+there keeps a removed dictionary from being fetched again) and are searched after
 the data directory — `LoadOptions::pack_roots`, `languages::pack_roots`.
 See [LANGUAGE_PACKS.md](LANGUAGE_PACKS.md).
 
