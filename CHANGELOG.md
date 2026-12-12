@@ -37,7 +37,7 @@ and the project follows [Semantic Versioning](https://semver.org/).
   keyboards lack — a fresh install, or an update from a version that still
   bundled them — and picks them up without a restart. Any other language is
   one *Download* away in Settings → Languages, and *Remove* takes one away
-  for good. A dictionary is about 1–3 MB, comes from this version's GitHub
+  for good. A dictionary is usually under 5 MB (Turkish, the largest, about 19 MB), comes from this version's GitHub
   release and is checked against a signed index and a SHA-256. With
   automatic updates switched off nothing is fetched by itself; Languages
   opens once instead.
