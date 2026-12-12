@@ -83,7 +83,8 @@ all.
 **The network rule, restated.** It was "exactly one network call: the
 updater". It is now two, both plain HTTPS GETs of static assets of this
 project's releases, neither carrying anything about the user, the second
-never made without a button press. No new host, no new client.
+never made without a button press (superseded 2026-12-12, below). No new
+host, no new client.
 
 **Why a second signed index, not a section of `latest.json`.** The
 signed payload of `latest.json` is part of every installed version's
@@ -5246,3 +5247,32 @@ replaces the word with itself — a flicker, and a replayed boundary key, on
 the first word after a focus change. That is bounded to the settle window
 and to words the detectors approve, and a half-English word is the worse
 failure.
+
+## 2026-12-12 — The keyboards' own dictionaries are fetched without asking
+
+Offering them in a window left an update from 0.41 with no Ukrainian or
+Russian dictionary until the user found the button: a silent loss of what
+they already had.
+
+**Decision (owner):** the tray fetches what the OS keyboards lack; other
+languages stay on a button. `[updates].enabled = false` covers both, being
+the user's statement about what the app may do on the network by itself —
+no second knob. The index is read from the running version's own tag, not
+`latest`: a later release may change the pack format, and a client that
+stays behind must keep working.
+
+## 2026-12-12 — An unfinished word left behind does not cost the next one
+
+`abandon` with keys in hand taints the next completed word, so that only
+its tail is never retyped. A click into a new chat, `Super+Enter` or
+`Alt+Tab` went through it too: one stray `y` left behind, and the first word
+of the new window was skipped, while deleting and retyping it worked.
+
+**Decision:** actions that certainly move typing elsewhere (a click, `Super`
+chords, window and tab switching, `Ctrl+T/N/W`, `Ctrl+Enter`) drop the taint.
+A click within a second of the last letter keeps it: that one may be placing
+the caret inside the word being typed. `Alt` combinations are excluded from
+the `Ctrl` list — Windows reports AltGr as `Ctrl+Alt`.
+
+**Cost:** clicking back into one's own half-typed word after more than a
+second and finishing it converts only the part typed after the click.

@@ -44,16 +44,16 @@ hotkeys, smart commands, wordlists, and per-app exceptions.*
 - **Light to run** — single binary, ~20 MB, a tray icon's worth of
   CPU and RAM. The installers carry every keyboard layout and the English
   dictionary and nothing else; the dictionary of each other language is
-  about 1 MB, downloaded when you press *Download* in Settings → Languages
-  (offered for the keyboards you already have). Only the languages your OS
-  has enabled are ever read into memory.
+  about 1–3 MB, fetched by itself for the keyboards your OS has enabled
+  and on a button press in Settings → Languages for any other. Only the
+  languages your OS has enabled are ever read into memory.
 - **Quiet** — tray-only, **zero telemetry**. Exactly two kinds of
   network call exist, both plain downloads from this project's GitHub
   releases: the update check (§ [Staying up to
-  date](#staying-up-to-date)) and, only when you press *Download* in
-  Settings → Languages, a language dictionary
+  date](#staying-up-to-date)) and language dictionaries
   ([docs/LANGUAGE_PACKS.md](docs/LANGUAGE_PACKS.md)). Neither sends
-  anything about you; one checkbox turns the first off. The AI subsystem is off by default and needs
+  anything about you; one checkbox (`[updates].enabled`) stops everything
+  the app would do on the network by itself. The AI subsystem is off by default and needs
   a second explicit toggle to reach the network at all.
 - **Configurable** — autostart, per-language allowlist, per-app
   exceptions, hotkeys, sound themes.
@@ -146,7 +146,8 @@ enabled              = true    # ← the default. false = never check, never dow
 check_interval_hours = 24      # floor is 1; 0 does NOT mean "off", it means hourly
 ```
 
-Switching it off also deletes anything already downloaded.
+Switching it off also deletes any update already downloaded, and stops the
+automatic dictionary download (the *Download* buttons still work).
 
 Two caveats worth stating plainly:
 

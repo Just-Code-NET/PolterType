@@ -1291,10 +1291,15 @@ move too fast to be true.
   of RAM, Hungarian 68 M forms even one affix deep). A form such a list
   never held is a miss, and a typo above the count floor is a hit, so
   detection is weaker for these than for the Hunspell-expanded rest.
-- **Every dictionary except English is a download.** Fresh installs and
-  updates from a version that bundled them open the Languages pane once
-  to offer them; until the user presses *Download*, a keyboard is judged
-  by plausibility alone. Offline machines install the packs by hand
+- **Every dictionary except English is a download.** The app fetches the
+  ones the OS keyboards lack by itself, on a fresh install and after an
+  update from a version that bundled them; until they arrive — seconds on a
+  working connection, never offline — those keyboards are judged by
+  plausibility alone. After three failed attempts, or at once with
+  `[updates].enabled = false`, the Languages pane opens once instead. A
+  keyboard added while the app runs gets its dictionary at the next start.
+  The index is pinned to the running version's release tag, so a copy
+  built from an unreleased version finds none. Offline machines install the packs by hand
   (`docs/LANGUAGE_PACKS.md`). The pack index must be signed by `cargo
   xtask release sign`; until a release publishes it, the button shows the
   download error and nothing else changes. A debug build can be pointed

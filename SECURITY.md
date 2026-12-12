@@ -71,6 +71,10 @@ The things that would actually hurt someone:
   signature over `latest.json` is in scope. So is anything that makes
   it install at a moment we promise it will not — the swap happens on
   Quit or on an explicit restart, never while typing.
+- **Language dictionaries.** `packs.json` is ed25519-signed and each
+  file is checked against its SHA-256; a way to get a file the index does
+  not vouch for installed, or written outside the packs directory, is in
+  scope.
 - **The key gate wedging the keyboard.** On Linux the correction path
   can hold keystrokes back. A way to leave that hold stuck means the
   user's keyboard stops working system-wide, which we treat as a

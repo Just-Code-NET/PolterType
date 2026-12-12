@@ -33,15 +33,14 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - **Dictionaries are downloaded, not shipped — every one but English,
   on every platform.** The installers carry all keyboard layouts and the
   English dictionary and nothing else, so they are a fraction of their
-  former size. Settings → Languages lists your keyboards with the state of
-  each dictionary and a *Download* button, and *All languages* lists the
-  whole catalog by region with a search box. A dictionary is about 1–3 MB,
-  comes from this project's GitHub release, is checked against a signed
-  index and a SHA-256, and is picked up by the running app without a
-  restart. The first time the app starts with a keyboard that has no
-  dictionary — a fresh install, or an update from a version that still
-  bundled them — it opens Languages once and offers them; nothing is
-  downloaded until you press a button, and *Remove* takes one away again.
+  former size. On start the app fetches the dictionaries your system's
+  keyboards lack — a fresh install, or an update from a version that still
+  bundled them — and picks them up without a restart. Any other language is
+  one *Download* away in Settings → Languages, and *Remove* takes one away
+  for good. A dictionary is about 1–3 MB, comes from this version's GitHub
+  release and is checked against a signed index and a SHA-256. With
+  automatic updates switched off nothing is fetched by itself; Languages
+  opens once instead.
   This replaces a language page in the Windows installer, which the
   AppImage and the macOS bundle could not have had: the same "defaults to
   the languages of your system" now happens in the app, everywhere. Every
@@ -55,6 +54,12 @@ and the project follows [Semantic Versioning](https://semver.org/).
   catalog row plus its layout file.
 
 ### Fixed
+
+- **The first word in a new window could be ignored.** A letter or two
+  left unfinished behind — a `y` answered in a terminal, a word broken off
+  — held back the next word after a click, a window or tab shortcut or
+  `Ctrl+Enter`; deleting and retyping it worked. It is now decided like
+  any other word.
 
 - **Dictionaries lost most of their function words.** The Hunspell reader
   treated the morphological fields after a tab or space as part of the word,

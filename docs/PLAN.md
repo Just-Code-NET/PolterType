@@ -466,8 +466,8 @@ scale_percent        = 100          # tooltip size on top of the desktop's scale
 [selection]
 enabled = false
 
-# The app's ONLY network access, and it is ON by default. Added in
-# v0.4.0. See §6, DECISIONS.md and docs/PERMISSIONS.md § Network.
+# Everything the app does on the network by itself — updates and the
+# keyboards' dictionaries — and it is ON by default. See §6, DECISIONS.md and docs/PERMISSIONS.md § Network.
 [updates]
 enabled              = true
 check_interval_hours = 24   # floor of 1 is enforced in code; 0 means hourly, NOT off
@@ -797,13 +797,15 @@ install` wires `.githooks/` into a clone, and they run the same
 
 ## 6. Security & privacy
 
-- **One network call exists, and it is the updater.** `poltertype-update`
-  fetches a release manifest from GitHub, downloads the installer for
-  this platform, and verifies its SHA-256. It sends no body, no query
+- **Two kinds of network call exist, both in `poltertype-update`: the
+  updater and language dictionaries** (`docs/LANGUAGE_PACKS.md`, signed
+  index; fetched by itself for the OS keyboards, on a button otherwise).
+  The updater fetches a release manifest from GitHub, downloads the
+  installer for this platform, and verifies its SHA-256. It sends no body, no query
   string and no identifier — GitHub sees an IP and a User-Agent, the
   same as any HTTP server would. It is **not** telemetry and is not a
-  place to add any. `[updates].enabled = false` switches it off
-  entirely. The trust boundary *was* the GitHub account that publishes
+  place to add any. `[updates].enabled = false` switches off both the
+  update check and the automatic dictionary download. The trust boundary *was* the GitHub account that publishes
   releases; since 0.7.0 `Manifest.signature` is a real detached ed25519
   signature, verified before any URL in the manifest is read, and since
   **0.17.2 a manifest without one is refused** rather than accepted
@@ -813,7 +815,7 @@ install` wires `.githooks/` into a clone, and they run the same
 - **An update is never installed while the app runs.** We hold a global
   keyboard hook; the swap happens on Quit or on an explicit "Restart to
   update".
-- Beyond the updater: no network. AI is disabled; remote AI requires two
+- Beyond those two: no network. AI is disabled; remote AI requires two
   toggles (`enabled` + `allow_remote`).
 - We do not store text. Only a short-lived word buffer in RAM, cleared
   after a decision/timeout.

@@ -24,13 +24,18 @@ A pack is stored in `<data-local-dir>/poltertype/packs/wordlists/`
 (`~/.local/share/poltertype/packs` on Linux) and is picked up by the
 running app within a couple of seconds — no restart.
 
-Nothing is downloaded until a button is pressed. The first time the app
-starts with a keyboard that has no dictionary — a fresh install, or an
-update from a version that still bundled them — it opens the Languages
-pane once for it (`[languages].offered` remembers what was offered), with
-the *Download dictionaries for my keyboards* button ready. That is the
-same "default to the languages of the OS" an installer page would give,
-on every platform.
+**The dictionaries of the OS keyboards arrive by themselves.** On start the
+tray fetches the ones that are missing — a fresh install, or an update from
+a version that still bundled them — retrying with growing pauses (15 s up to
+hourly) while there is no network. That is the "default to the languages of
+the OS" an installer page would give, on every platform. Anything else is
+fetched only when a button is pressed, and a removed dictionary stays
+removed (`<stem>.removed` beside the packs).
+
+With `[updates].enabled = false` nothing is requested by itself: the
+Languages pane opens once for a missing dictionary instead
+(`[languages].offered` remembers it), and the same happens after three
+failed attempts.
 
 Offline machines: the packs are plain files. Download `pack-<stem>*.gz`
 from the release on another machine, `gunzip` them (drop the `pack-` and
@@ -42,7 +47,7 @@ file `changed`; the running app picks them up.
 
 ```text
 GitHub release vX.Y.Z
-  packs.json            signed index (ed25519, same key as latest.json)
+  packs.json            signed index, read from the running version's tag (ed25519, same key as latest.json)
   pack-nl_nl.fst.gz     one asset per file, gzip
   pack-nl_nl-surface.fst.gz ...
 ```
