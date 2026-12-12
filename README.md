@@ -44,7 +44,7 @@ hotkeys, smart commands, wordlists, and per-app exceptions.*
 - **Light to run** — single binary, ~20 MB, a tray icon's worth of
   CPU and RAM. The installers carry every keyboard layout and the English
   dictionary and nothing else; the dictionary of each other language is
-  about 1–3 MB, fetched by itself for the keyboards your OS has enabled
+  usually under 5 MB (Turkish is about 19 MB), fetched by itself for the keyboards your OS has enabled
   and on a button press in Settings → Languages for any other. Only the
   languages your OS has enabled are ever read into memory.
 - **Quiet** — tray-only, **zero telemetry**. Exactly two kinds of
