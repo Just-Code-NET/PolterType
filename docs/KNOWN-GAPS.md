@@ -19,11 +19,14 @@ unfinished word left behind by a click or a window shortcut no longer
 costs the first word typed afterwards. Debug builds on the Linux matrix
 guest; the test suite, both clippy passes and `cargo deny` on Linux.
 **Sixteen sessions** ran the probe set (correction, manual hotkey,
-config reload, editing, tray). On Plasma, Sway and Cinnamon X11 the
-released 0.41.2 was run beside this build and nothing it passed failed
-here. The first-word fix was seen live, failing before and passing
-after, on Cinnamon X11 (click and Alt+Tab), Plasma (Alt+Tab) and Sway (a
-Super chord). Budgie, labwc and Xfce's Wayland session correct nothing
+config reload, editing, tray). Every session that differed from the
+August baseline was then run with the released 0.41.2 beside this build
+(Plasma, Sway, Ubuntu GNOME, Cinnamon, Cinnamon 2D, LXQt, Xfce, MATE,
+i3): nothing it passed failed here. The first-word fix was seen live,
+failing before and passing after, on Cinnamon X11, LXQt and Xfce (click
+and Alt+Tab), Plasma and Ubuntu GNOME (Alt+Tab) and Sway (a Super
+chord); the probe for it does not work on Cinnamon 2D, MATE or i3.
+Hyprland is not among the guest's sessions and was **not** run. Budgie, labwc and Xfce's Wayland session correct nothing
 (no layout backend) and cinnamon-wayland takes no injected key, as
 before; `i3-with-shmlog` did not become ready. The download was run end
 to end on Cinnamon X11 against a local index signed with a test key:
